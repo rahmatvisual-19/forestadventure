@@ -936,7 +936,7 @@ export function CustomerShell({ children }: { children: React.ReactNode }) {
               </p>
             </div>
 
-            <div className="shrink-0 p-3.5 sm:p-4 bg-offwhite-card dark:bg-pine-surface border-t border-pine/15 dark:border-offwhite/15 flex flex-col sm:flex-row flex-wrap items-stretch sm:items-center justify-end gap-2">
+            <div className="shrink-0 px-3.5 pt-3.5 pb-20 sm:p-4 bg-offwhite-card dark:bg-pine-surface border-t border-pine/15 dark:border-offwhite/15 flex flex-col sm:flex-row flex-wrap items-stretch sm:items-center justify-end gap-2">
               {createdInvoice && (
                 <>
                   <button
@@ -996,7 +996,7 @@ export function CustomerShell({ children }: { children: React.ReactNode }) {
       <div className="flex-1 flex flex-col w-full max-w-full">{children}</div>
 
       {/* Footer Sederhana */}
-      <footer className="bg-pine text-offwhite py-8 border-t border-offwhite/15">
+      <footer className="bg-pine text-offwhite pt-8 pb-20 border-t border-offwhite/15">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 text-sm">
           <div>
             <p className="font-heading font-extrabold uppercase text-2xl tracking-wide">
@@ -1375,7 +1375,7 @@ export function CustomerShell({ children }: { children: React.ReactNode }) {
             </div>
 
             {cart.length > 0 && (
-              <div className="shrink-0 p-3.5 sm:p-4 bg-offwhite-card dark:bg-pine-surface border-t border-pine/15 dark:border-offwhite/15 space-y-2.5">
+              <div className="shrink-0 px-3.5 pt-3.5 pb-20 sm:px-4 sm:pt-4 sm:pb-20 bg-offwhite-card dark:bg-pine-surface border-t border-pine/15 dark:border-offwhite/15 space-y-2.5">
                 <div className="space-y-1">
                   {totalHematDiskon > 0 && (
                     <div className="flex justify-between text-xs sm:text-sm gap-2 text-pine dark:text-amber font-semibold">
@@ -1492,7 +1492,7 @@ export function CustomerShell({ children }: { children: React.ReactNode }) {
               </label>
             </div>
 
-            <div className="shrink-0 p-3.5 sm:p-4 bg-offwhite-card dark:bg-pine-surface border-t border-pine/15 dark:border-offwhite/15 flex flex-col-reverse sm:flex-row items-stretch sm:items-center justify-end gap-2">
+            <div className="shrink-0 px-3.5 pt-3.5 pb-20 sm:p-4 bg-offwhite-card dark:bg-pine-surface border-t border-pine/15 dark:border-offwhite/15 flex flex-col-reverse sm:flex-row items-stretch sm:items-center justify-end gap-2">
               <button
                 type="button"
                 onClick={() => setIsTermsModalOpen(false)}
@@ -1834,7 +1834,7 @@ export function CustomerShell({ children }: { children: React.ReactNode }) {
             </form>
 
             {/* Footer Tombol Aksi Modal (Tetap Terlihat di Bawah) */}
-            <div className="shrink-0 p-3.5 sm:p-4 bg-offwhite-card dark:bg-pine-surface border-t border-pine/15 dark:border-offwhite/15 flex flex-col-reverse sm:flex-row items-stretch sm:items-center justify-end gap-2">
+            <div className="shrink-0 px-3.5 pt-3.5 pb-20 sm:p-4 bg-offwhite-card dark:bg-pine-surface border-t border-pine/15 dark:border-offwhite/15 flex flex-col-reverse sm:flex-row items-stretch sm:items-center justify-end gap-2">
               <button
                 type="button"
                 onClick={() => setIsCheckoutOpen(false)}

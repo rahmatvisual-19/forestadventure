@@ -261,7 +261,7 @@ export function AdminLayout() {
       </header>
 
       {/* Area Konten Utama (offset kiri lg:ml-64 untuk sidebar fixed) */}
-      <main className="flex-1 min-w-0 lg:ml-64 p-4 sm:p-6 pb-24 lg:pb-8 overflow-x-hidden">
+      <main className="flex-1 min-w-0 lg:ml-64 p-4 sm:p-6 pb-36 lg:pb-20 overflow-x-hidden">
         {isForbiddenForUser ? (
           <div
             role="alert"
@@ -289,7 +289,7 @@ export function AdminLayout() {
       {/* Bottom Navigation untuk Mobile */}
       <nav
         aria-label="Navigasi Bawah Mobile"
-        className="lg:hidden fixed bottom-0 left-0 right-0 z-30 bg-pine text-offwhite border-t border-white/15 flex items-center justify-around overflow-x-auto px-2 py-1.5"
+        className="lg:hidden fixed bottom-0 left-0 right-0 z-30 bg-pine text-offwhite border-t border-white/15 flex items-center justify-around overflow-x-auto px-2 pt-1.5 pb-16"
       >
         {allowedNavItems.map((item) => {
           const Icon = item.icon;

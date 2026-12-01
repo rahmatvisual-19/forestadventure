@@ -203,7 +203,7 @@ export function ProductDetailModal({
                 </div>
 
                 {/* Jumlah & Tombol Beli via WhatsApp */}
-                <div className="pt-3 border-t border-pine/15 dark:border-offwhite/15 space-y-3">
+                <div className="pt-3 pb-16 sm:pb-0 border-t border-pine/15 dark:border-offwhite/15 space-y-3">
                   <div className="flex items-center justify-between gap-3">
                     <label htmlFor="mp-detail-qty" className="text-xs font-bold uppercase">
                       Jumlah Beli
