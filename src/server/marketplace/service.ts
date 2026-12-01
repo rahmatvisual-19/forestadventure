@@ -1,20 +1,21 @@
 import { prisma } from '../db';
 import { comparePassword, hashPassword } from '../auth';
 import { ApiError, signMpToken } from './middleware';
-import { parseStoredPagePermissions } from '../../shared/permissions';
+import { CrudAction, parseStoredPagePermissionsMap } from '../../shared/permissions';
 
 async function canManageAllMarketplaceProducts(
   userId?: number,
-  actorRole?: string
+  actorRole?: string,
+  action: CrudAction = 'read'
 ): Promise<boolean> {
-  if (actorRole === 'admin') return true;
-  if (!userId) return false;
+  if (!userId) return actorRole === 'admin';
   const u = await prisma.user.findUnique({
     where: { id: userId },
     select: { role: true, aktif: true, akses_halaman: true },
   });
   if (!u || !u.aktif) return false;
-  return parseStoredPagePermissions(u.akses_halaman, u.role).includes('jual_beli');
+  const map = parseStoredPagePermissionsMap(u.akses_halaman, u.role);
+  return Boolean(map.jual_beli?.includes(action));
 }
 import {
   COURIER_OPTIONS,
@@ -427,7 +428,7 @@ export async function updateMpProduct(
   if (!existing) {
     throw new ApiError(404, 'Produk tidak ditemukan.');
   }
-  if (existing.seller_id !== sellerId && !(await canManageAllMarketplaceProducts(sellerId, actorRole))) {
+  if (existing.seller_id !== sellerId && !(await canManageAllMarketplaceProducts(sellerId, actorRole, 'update'))) {
     throw new ApiError(403, 'Anda tidak memiliki izin mengubah produk milik penjual lain.');
   }
 
@@ -473,7 +474,7 @@ export async function softDeleteMpProduct(
   if (!existing) {
     throw new ApiError(404, 'Produk tidak ditemukan.');
   }
-  if (existing.seller_id !== sellerId && !(await canManageAllMarketplaceProducts(sellerId, actorRole))) {
+  if (existing.seller_id !== sellerId && !(await canManageAllMarketplaceProducts(sellerId, actorRole, 'delete'))) {
     throw new ApiError(403, 'Anda tidak memiliki izin menghapus produk milik penjual lain.');
   }
 
@@ -501,7 +502,7 @@ export async function uploadMpProductImages(
   if (!product) {
     throw new ApiError(404, 'Produk tidak ditemukan.');
   }
-  if (product.seller_id !== sellerId && !(await canManageAllMarketplaceProducts(sellerId, actorRole))) {
+  if (product.seller_id !== sellerId && !(await canManageAllMarketplaceProducts(sellerId, actorRole, 'update'))) {
     throw new ApiError(403, 'Anda tidak memiliki izin mengunggah foto untuk produk ini.');
   }
   if (!files || files.length === 0) {

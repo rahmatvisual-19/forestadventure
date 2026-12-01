@@ -8,8 +8,9 @@ import {
   Save,
   SlidersHorizontal,
 } from 'lucide-react';
-import { apiFetch } from '../../lib/api';
+import { apiFetch, getStoredUser } from '../../lib/api';
 import { estimateDataUrlBytes, formatFileSize, readAndCompressImageFile } from '../../lib/image';
+import { hasPagePermission } from '../../../shared/permissions';
 
 const WA_VARIABLES = [
   '{nama}',
@@ -23,6 +24,13 @@ const WA_VARIABLES = [
 
 export function AdminSettingsPage() {
   const queryClient = useQueryClient();
+  const currentUser = getStoredUser();
+  const canUpdateSettings = hasPagePermission(
+    currentUser?.akses_crud,
+    currentUser?.role,
+    'pengaturan',
+    'update'
+  );
   const qrisInputRef = useRef<HTMLInputElement | null>(null);
   const settingsQuery = useQuery({
     queryKey: ['admin-settings'],
@@ -112,14 +120,16 @@ export function AdminSettingsPage() {
           </p>
         </div>
 
-        <button
-          type="submit"
-          disabled={saving}
-          className="min-h-[42px] px-5 py-2 rounded-lg bg-pine text-offwhite dark:bg-amber dark:text-pine font-bold text-xs uppercase tracking-wider inline-flex items-center gap-2 self-start sm:self-auto hover:opacity-95 disabled:opacity-50"
-        >
-          <Save className="w-4 h-4" />
-          <span>{saving ? 'Menyimpan...' : 'Simpan pengaturan'}</span>
-        </button>
+        {canUpdateSettings && (
+          <button
+            type="submit"
+            disabled={saving}
+            className="min-h-[42px] px-5 py-2 rounded-lg bg-pine text-offwhite dark:bg-amber dark:text-pine font-bold text-xs uppercase tracking-wider inline-flex items-center gap-2 self-start sm:self-auto hover:opacity-95 disabled:opacity-50"
+          >
+            <Save className="w-4 h-4" />
+            <span>{saving ? 'Menyimpan...' : 'Simpan pengaturan'}</span>
+          </button>
+        )}
       </div>
 
       {savedNotice && (

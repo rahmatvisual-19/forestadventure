@@ -14,9 +14,10 @@ import {
   hashPassword,
 } from './auth';
 import {
-  parseStoredPagePermissions,
-  sanitizePagePermissions,
-  serializePagePermissions,
+  getAllowedPagesFromMap,
+  parseStoredPagePermissionsMap,
+  sanitizePagePermissionsMap,
+  serializePagePermissionsMap,
 } from '../shared/permissions';
 import {
   calculateDurationDays,
@@ -963,13 +964,15 @@ app.post('/api/auth/login', async (req, res) => {
       return;
     }
 
-    const effectivePages = parseStoredPagePermissions(user.akses_halaman, user.role);
+    const permMap = parseStoredPagePermissionsMap(user.akses_halaman, user.role);
+    const effectivePages = getAllowedPagesFromMap(permMap);
     const payload = {
       id: user.id,
       nama: user.nama,
       email: user.email,
       role: user.role as 'admin' | 'petugas',
       akses_halaman: effectivePages,
+      akses_crud: permMap,
     };
     const token = signToken(payload);
 
@@ -989,13 +992,15 @@ app.get('/api/auth/me', requireAuth, async (req, res) => {
       res.status(401).json({ error: 'Akun tidak aktif atau tidak ditemukan.' });
       return;
     }
+    const permMap = parseStoredPagePermissionsMap(dbUser.akses_halaman, dbUser.role);
     res.json({
       user: {
         id: dbUser.id,
         nama: dbUser.nama,
         email: dbUser.email,
         role: dbUser.role as 'admin' | 'petugas',
-        akses_halaman: parseStoredPagePermissions(dbUser.akses_halaman, dbUser.role),
+        akses_halaman: getAllowedPagesFromMap(permMap),
+        akses_crud: permMap,
       },
     });
   } catch {
@@ -1725,7 +1730,7 @@ app.post(
 // E4. INVOICE & PEMBAYARAN (Hanya Admin)
 // ============================================================================
 
-app.get('/api/admin/invoices', requireAuth, requirePageAccess('invoice'), async (_req, res) => {
+app.get('/api/admin/invoices', requireAuth, requirePageAccess('invoice', 'read'), async (_req, res) => {
   try {
     const invoices = await prisma.invoice.findMany({
       include: {
@@ -1771,7 +1776,7 @@ app.get('/api/admin/invoices', requireAuth, requirePageAccess('invoice'), async 
 });
 
 // Buat Invoice Baru untuk Pesanan
-app.post('/api/admin/orders/:id/invoices', requireAuth, requirePageAccess('invoice'), async (req, res) => {
+app.post('/api/admin/orders/:id/invoices', requireAuth, requirePageAccess('invoice', 'create'), async (req, res) => {
   try {
     const orderId = Number(req.params.id);
     const jenis: 'UTAMA' | 'TAMBAHAN' = req.body?.jenis === 'TAMBAHAN' ? 'TAMBAHAN' : 'UTAMA';
@@ -1977,7 +1982,7 @@ app.post('/api/admin/orders/:id/invoices', requireAuth, requirePageAccess('invoi
 });
 
 // Revisi Invoice (Mencatat revisi_ke + log di order_logs)
-app.put('/api/admin/invoices/:id/revise', requireAuth, requirePageAccess('invoice'), async (req, res) => {
+app.put('/api/admin/invoices/:id/revise', requireAuth, requirePageAccess('invoice', 'update'), async (req, res) => {
   try {
     const invoiceId = Number(req.params.id);
     const alasanRevisi = String(req.body?.alasan_revisi || '').trim();
@@ -2412,7 +2417,7 @@ app.post(
 // ============================================================================
 
 // E6.1 Pengelolaan Alat, Gambar, Kategori Kustom, & Jadwal Reservasi per Alat
-app.get('/api/admin/items', requireAuth, requirePageAccess('alat'), async (_req, res) => {
+app.get('/api/admin/items', requireAuth, requirePageAccess('alat', 'read'), async (_req, res) => {
   try {
     const today = getTodayDateString();
     const [items, reservations, categoryRows] = await Promise.all([
@@ -2464,7 +2469,7 @@ function parseOptionalTierPrice(val: unknown): number | null {
   return Math.round(num);
 }
 
-app.post('/api/admin/items', requireAuth, requirePageAccess('alat'), async (req, res) => {
+app.post('/api/admin/items', requireAuth, requirePageAccess('alat', 'create'), async (req, res) => {
   try {
     const {
       nama,
@@ -2507,7 +2512,7 @@ app.post('/api/admin/items', requireAuth, requirePageAccess('alat'), async (req,
   }
 });
 
-app.put('/api/admin/items/:id', requireAuth, requirePageAccess('alat'), async (req, res) => {
+app.put('/api/admin/items/:id', requireAuth, requirePageAccess('alat', 'update'), async (req, res) => {
   try {
     const id = Number(req.params.id);
     const {
@@ -2561,7 +2566,7 @@ app.put('/api/admin/items/:id', requireAuth, requirePageAccess('alat'), async (r
   }
 });
 
-app.delete('/api/admin/items/:id', requireAuth, requirePageAccess('alat'), async (req, res) => {
+app.delete('/api/admin/items/:id', requireAuth, requirePageAccess('alat', 'delete'), async (req, res) => {
   try {
     const id = Number(req.params.id);
     if (!Number.isInteger(id) || id <= 0) {
@@ -2590,7 +2595,7 @@ app.delete('/api/admin/items/:id', requireAuth, requirePageAccess('alat'), async
 });
 
 // E6.1b CRUD Kategori Barang (Hanya Admin)
-app.get('/api/admin/categories', requireAuth, requirePageAccess('alat'), async (_req, res) => {
+app.get('/api/admin/categories', requireAuth, requirePageAccess('alat', 'read'), async (_req, res) => {
   try {
     const [categoryRows, items] = await Promise.all([
       ensureDefaultCategories(),
@@ -2614,7 +2619,7 @@ app.get('/api/admin/categories', requireAuth, requirePageAccess('alat'), async (
   }
 });
 
-app.post('/api/admin/categories', requireAuth, requirePageAccess('alat'), async (req, res) => {
+app.post('/api/admin/categories', requireAuth, requirePageAccess('alat', 'create'), async (req, res) => {
   try {
     const nama = String(req.body?.nama || '').trim();
     if (nama.length < 2) {
@@ -2642,7 +2647,7 @@ app.post('/api/admin/categories', requireAuth, requirePageAccess('alat'), async 
   }
 });
 
-app.put('/api/admin/categories/:id', requireAuth, requirePageAccess('alat'), async (req, res) => {
+app.put('/api/admin/categories/:id', requireAuth, requirePageAccess('alat', 'update'), async (req, res) => {
   try {
     const id = Number(req.params.id);
     const namaBaru = String(req.body?.nama || '').trim();
@@ -2689,7 +2694,7 @@ app.put('/api/admin/categories/:id', requireAuth, requirePageAccess('alat'), asy
   }
 });
 
-app.delete('/api/admin/categories/:id', requireAuth, requirePageAccess('alat'), async (req, res) => {
+app.delete('/api/admin/categories/:id', requireAuth, requirePageAccess('alat', 'delete'), async (req, res) => {
   try {
     const id = Number(req.params.id);
     if (!Number.isInteger(id) || id <= 0) {
@@ -2749,7 +2754,7 @@ app.delete('/api/admin/categories/:id', requireAuth, requirePageAccess('alat'), 
 });
 
 // E6.2 Pengelolaan Pelanggan
-app.get('/api/admin/customers', requireAuth, requirePageAccess('pelanggan'), async (_req, res) => {
+app.get('/api/admin/customers', requireAuth, requirePageAccess('pelanggan', 'read'), async (_req, res) => {
   try {
     const today = getTodayDateString();
     const customers = await prisma.customer.findMany({
@@ -2793,7 +2798,7 @@ app.get('/api/admin/customers', requireAuth, requirePageAccess('pelanggan'), asy
   }
 });
 
-app.put('/api/admin/customers/:id', requireAuth, requirePageAccess('pelanggan'), async (req, res) => {
+app.put('/api/admin/customers/:id', requireAuth, requirePageAccess('pelanggan', 'update'), async (req, res) => {
   try {
     const id = Number(req.params.id);
     const updated = await prisma.customer.update({
@@ -2813,7 +2818,7 @@ app.put('/api/admin/customers/:id', requireAuth, requirePageAccess('pelanggan'),
 });
 
 // E6.3 Laporan (Transaksi, Pendapatan, Inventaris, Pelanggan) dengan filter tanggal
-app.get('/api/admin/reports', requireAuth, requirePageAccess('laporan'), async (req, res) => {
+app.get('/api/admin/reports', requireAuth, requirePageAccess('laporan', 'read'), async (req, res) => {
   try {
     const startDate = String(req.query.start_date || '2020-01-01');
     const endDate = String(req.query.end_date || '2099-12-31');
@@ -2910,8 +2915,8 @@ app.get('/api/admin/reports', requireAuth, requirePageAccess('laporan'), async (
   }
 });
 
-// E6.4 Pengelolaan Pengguna & Hak Akses Halaman
-app.get('/api/admin/users', requireAuth, requirePageAccess('pengguna'), async (_req, res) => {
+// E6.4 Pengelolaan Pengguna & Hak Akses Halaman (CRUD)
+app.get('/api/admin/users', requireAuth, requirePageAccess('pengguna', 'read'), async (_req, res) => {
   try {
     const rows = await prisma.user.findMany({
       where: { role: { in: ['admin', 'petugas'] } },
@@ -2926,19 +2931,23 @@ app.get('/api/admin/users', requireAuth, requirePageAccess('pengguna'), async (_
       },
       orderBy: { id: 'asc' },
     });
-    const users = rows.map((u) => ({
-      ...u,
-      akses_halaman: parseStoredPagePermissions(u.akses_halaman, u.role),
-    }));
+    const users = rows.map((u) => {
+      const permMap = parseStoredPagePermissionsMap(u.akses_halaman, u.role);
+      return {
+        ...u,
+        akses_halaman: getAllowedPagesFromMap(permMap),
+        akses_crud: permMap,
+      };
+    });
     res.json({ users });
   } catch (err) {
     res.status(500).json({ error: 'Gagal memuat daftar pengguna.' });
   }
 });
 
-app.post('/api/admin/users', requireAuth, requirePageAccess('pengguna'), async (req, res) => {
+app.post('/api/admin/users', requireAuth, requirePageAccess('pengguna', 'create'), async (req, res) => {
   try {
-    const { nama, email, password, role, akses_halaman } = req.body || {};
+    const { nama, email, password, role, akses_halaman, akses_crud } = req.body || {};
     if (!nama || !email || !password || String(password).length < 6) {
       res.status(400).json({
         error: 'Nama, email, dan kata sandi (minimal 6 karakter) wajib diisi.',
@@ -2948,13 +2957,14 @@ app.post('/api/admin/users', requireAuth, requirePageAccess('pengguna'), async (
 
     const nextRole = role === 'admin' ? 'admin' : 'petugas';
     let aksesStored = '';
-    if (Array.isArray(akses_halaman)) {
-      const cleaned = sanitizePagePermissions(akses_halaman);
-      if (cleaned.length === 0) {
+    const permInput = akses_crud !== undefined ? akses_crud : akses_halaman;
+    if (permInput !== undefined) {
+      const cleanedMap = sanitizePagePermissionsMap(permInput);
+      if (getAllowedPagesFromMap(cleanedMap).length === 0) {
         res.status(400).json({ error: 'Pilih minimal 1 halaman yang boleh diakses pengguna.' });
         return;
       }
-      aksesStored = serializePagePermissions(cleaned);
+      aksesStored = serializePagePermissionsMap(cleanedMap);
     }
 
     const passwordHash = await hashPassword(String(password));
@@ -2977,10 +2987,12 @@ app.post('/api/admin/users', requireAuth, requirePageAccess('pengguna'), async (
         dibuat_pada: true,
       },
     });
+    const permMap = parseStoredPagePermissionsMap(created.akses_halaman, created.role);
     res.status(201).json({
       user: {
         ...created,
-        akses_halaman: parseStoredPagePermissions(created.akses_halaman, created.role),
+        akses_halaman: getAllowedPagesFromMap(permMap),
+        akses_crud: permMap,
       },
     });
   } catch (err: any) {
@@ -2988,7 +3000,7 @@ app.post('/api/admin/users', requireAuth, requirePageAccess('pengguna'), async (
   }
 });
 
-app.put('/api/admin/users/:id', requireAuth, requirePageAccess('pengguna'), async (req, res) => {
+app.put('/api/admin/users/:id', requireAuth, requirePageAccess('pengguna', 'update'), async (req, res) => {
   try {
     const id = Number(req.params.id);
     const dataToUpdate: Record<string, any> = {};
@@ -3003,13 +3015,14 @@ app.put('/api/admin/users/:id', requireAuth, requirePageAccess('pengguna'), asyn
     if (req.body.password && String(req.body.password).length >= 6) {
       dataToUpdate.password_hash = await hashPassword(String(req.body.password));
     }
-    if (Array.isArray(req.body.akses_halaman)) {
-      const cleaned = sanitizePagePermissions(req.body.akses_halaman);
-      if (cleaned.length === 0) {
+    const permInput = req.body.akses_crud !== undefined ? req.body.akses_crud : req.body.akses_halaman;
+    if (permInput !== undefined) {
+      const cleanedMap = sanitizePagePermissionsMap(permInput);
+      if (getAllowedPagesFromMap(cleanedMap).length === 0) {
         res.status(400).json({ error: 'Pilih minimal 1 halaman yang boleh diakses pengguna.' });
         return;
       }
-      dataToUpdate.akses_halaman = serializePagePermissions(cleaned);
+      dataToUpdate.akses_halaman = serializePagePermissionsMap(cleanedMap);
     }
 
     const updated = await prisma.user.update({
@@ -3025,10 +3038,12 @@ app.put('/api/admin/users/:id', requireAuth, requirePageAccess('pengguna'), asyn
         dibuat_pada: true,
       },
     });
+    const permMap = parseStoredPagePermissionsMap(updated.akses_halaman, updated.role);
     res.json({
       user: {
         ...updated,
-        akses_halaman: parseStoredPagePermissions(updated.akses_halaman, updated.role),
+        akses_halaman: getAllowedPagesFromMap(permMap),
+        akses_crud: permMap,
       },
     });
   } catch (err) {
@@ -3036,7 +3051,7 @@ app.put('/api/admin/users/:id', requireAuth, requirePageAccess('pengguna'), asyn
   }
 });
 
-app.delete('/api/admin/users/:id', requireAuth, requirePageAccess('pengguna'), async (req, res) => {
+app.delete('/api/admin/users/:id', requireAuth, requirePageAccess('pengguna', 'delete'), async (req, res) => {
   try {
     const id = Number(req.params.id);
     if (id === req.user!.id) {
@@ -3062,7 +3077,7 @@ app.get('/api/admin/settings', requireAuth, async (_req, res) => {
   }
 });
 
-app.put('/api/admin/settings', requireAuth, requirePageAccess('pengaturan'), async (req, res) => {
+app.put('/api/admin/settings', requireAuth, requirePageAccess('pengaturan', 'update'), async (req, res) => {
   try {
     const entries = Object.entries(req.body || {});
     await prisma.$transaction(

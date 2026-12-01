@@ -2,7 +2,13 @@ import jwt from 'jsonwebtoken';
 import bcrypt from 'bcryptjs';
 import { Request, Response, NextFunction } from 'express';
 import { prisma } from './db';
-import { AdminPageKey, parseStoredPagePermissions } from '../shared/permissions';
+import {
+  AdminPageKey,
+  CrudAction,
+  getAllowedPagesFromMap,
+  PagePermissionsMap,
+  parseStoredPagePermissionsMap,
+} from '../shared/permissions';
 
 const JWT_SECRET = process.env.JWT_SECRET || 'erp-camp-2026-secret-key-adventure-time-camp';
 
@@ -12,6 +18,7 @@ export interface AuthUserPayload {
   email: string;
   role: 'admin' | 'petugas';
   akses_halaman?: AdminPageKey[];
+  akses_crud?: PagePermissionsMap;
 }
 
 declare global {
@@ -75,10 +82,10 @@ export function requireRole(allowedRoles: Array<'admin' | 'petugas'>) {
 }
 
 /**
- * Memeriksa hak akses per halaman secara live dari database
- * sehingga perubahan izin oleh Owner/Admin langsung berlaku.
+ * Memeriksa hak akses per halaman dan aksi CRUD (read/create/update/delete)
+ * secara live dari database sehingga perubahan izin oleh Owner langsung berlaku.
  */
-export function requirePageAccess(pageKey: AdminPageKey) {
+export function requirePageAccess(pageKey: AdminPageKey, action: CrudAction = 'read') {
   return async (req: Request, res: Response, next: NextFunction): Promise<void> => {
     if (!req.user) {
       res.status(401).json({ error: 'Sesi login tidak ditemukan.' });
@@ -93,15 +100,17 @@ export function requirePageAccess(pageKey: AdminPageKey) {
         res.status(401).json({ error: 'Akun tidak ditemukan atau telah dinonaktifkan.' });
         return;
       }
-      const effectivePages = parseStoredPagePermissions(dbUser.akses_halaman, dbUser.role);
-      if (!effectivePages.includes(pageKey)) {
+      const permMap = parseStoredPagePermissionsMap(dbUser.akses_halaman, dbUser.role);
+      const allowedActions = permMap[pageKey] || [];
+      if (!allowedActions.includes(action)) {
         res.status(403).json({
           error:
-            'Akses ditolak. Akun Anda tidak memiliki izin untuk membuka halaman atau tindakan ini.',
+            'Akses ditolak. Akun Anda tidak memiliki izin untuk melakukan tindakan ini pada halaman tersebut.',
         });
         return;
       }
-      req.user.akses_halaman = effectivePages;
+      req.user.akses_crud = permMap;
+      req.user.akses_halaman = getAllowedPagesFromMap(permMap);
       next();
     } catch {
       res.status(500).json({ error: 'Gagal memverifikasi hak akses pengguna.' });

@@ -13,6 +13,7 @@ import {
 import { getStoredToken, getStoredUser } from '../../lib/api';
 import { formatRupiah } from '../../lib/format';
 import { compressImageToFile, formatFileSize } from '../../lib/image';
+import { hasPagePermission } from '../../../shared/permissions';
 import {
   getOrderStatusBadgeClass,
   getOrderStatusLabel,
@@ -40,7 +41,9 @@ async function adminMpFetch<T>(path: string, options: RequestInit = {}): Promise
 
 export function AdminMarketplacePage() {
   const user = getStoredUser();
-  const session = user ? { user } : null;
+  const canCreate = hasPagePermission(user?.akses_crud, user?.role, 'jual_beli', 'create');
+  const canUpdate = hasPagePermission(user?.akses_crud, user?.role, 'jual_beli', 'update');
+  const canDelete = hasPagePermission(user?.akses_crud, user?.role, 'jual_beli', 'delete');
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
   const [activeTab, setActiveTab] = useState<'produk' | 'pesanan'>('produk');
@@ -290,14 +293,16 @@ export function AdminMarketplacePage() {
             pesanan penjualan.
           </p>
         </div>
-        <button
-          type="button"
-          onClick={openAddModal}
-          className="min-h-[42px] px-4 rounded-xl bg-amber text-pine font-bold text-xs sm:text-sm flex items-center justify-center gap-1.5 hover:bg-amber/90 shrink-0"
-        >
-          <Plus className="w-4 h-4" />
-          Tambah barang dijual
-        </button>
+        {canCreate && (
+          <button
+            type="button"
+            onClick={openAddModal}
+            className="min-h-[42px] px-4 rounded-xl bg-amber text-pine font-bold text-xs sm:text-sm flex items-center justify-center gap-1.5 hover:bg-amber/90 shrink-0"
+          >
+            <Plus className="w-4 h-4" />
+            Tambah barang dijual
+          </button>
+        )}
       </div>
 
       {bannerMsg && (
@@ -428,45 +433,53 @@ export function AdminMarketplacePage() {
                         </p>
                       </div>
 
-                      <div className="flex flex-wrap gap-1.5 pt-2 border-t border-pine/10 dark:border-white/10">
-                        <button
-                          type="button"
-                          onClick={() => openEditModal(p)}
-                          className="min-h-[34px] px-3 rounded-lg bg-amber text-pine text-xs font-bold flex items-center justify-center gap-1 hover:bg-amber/90"
-                        >
-                          <Edit2 className="w-3 h-3" /> Ubah
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() =>
-                            handleQuickStatus(p, isSoldOut ? 'AKTIF' : 'HABIS')
-                          }
-                          className={`flex-1 min-h-[34px] px-2.5 rounded-lg text-xs font-bold border ${
-                            isSoldOut
-                              ? 'border-emerald-500/50 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-500/10'
-                              : 'border-amber/60 text-pine dark:text-amber hover:bg-amber/15'
-                          }`}
-                        >
-                          {isSoldOut ? 'Tersedia lagi' : 'Tandai terjual'}
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() =>
-                            handleQuickStatus(p, p.status === 'AKTIF' ? 'NONAKTIF' : 'AKTIF')
-                          }
-                          className="min-h-[34px] px-2.5 rounded-lg border border-pine/25 dark:border-white/20 text-xs font-bold hover:bg-white/5"
-                        >
-                          {p.status === 'AKTIF' ? 'Nonaktif' : 'Aktif'}
-                        </button>
-                        <button
-                          type="button"
-                          aria-label={`Hapus ${p.nama}`}
-                          onClick={() => handleDelete(p)}
-                          className="min-h-[34px] px-2.5 rounded-lg border border-brandred/50 text-brandred dark:text-red-300 text-xs font-bold hover:bg-brandred/10"
-                        >
-                          <Trash2 className="w-3.5 h-3.5" />
-                        </button>
-                      </div>
+                      {(canUpdate || canDelete) && (
+                        <div className="flex flex-wrap gap-1.5 pt-2 border-t border-pine/10 dark:border-white/10">
+                          {canUpdate && (
+                            <>
+                              <button
+                                type="button"
+                                onClick={() => openEditModal(p)}
+                                className="min-h-[34px] px-3 rounded-lg bg-amber text-pine text-xs font-bold flex items-center justify-center gap-1 hover:bg-amber/90"
+                              >
+                                <Edit2 className="w-3 h-3" /> Ubah
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  handleQuickStatus(p, isSoldOut ? 'AKTIF' : 'HABIS')
+                                }
+                                className={`flex-1 min-h-[34px] px-2.5 rounded-lg text-xs font-bold border ${
+                                  isSoldOut
+                                    ? 'border-emerald-500/50 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-500/10'
+                                    : 'border-amber/60 text-pine dark:text-amber hover:bg-amber/15'
+                                }`}
+                              >
+                                {isSoldOut ? 'Tersedia lagi' : 'Tandai terjual'}
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  handleQuickStatus(p, p.status === 'AKTIF' ? 'NONAKTIF' : 'AKTIF')
+                                }
+                                className="min-h-[34px] px-2.5 rounded-lg border border-pine/25 dark:border-white/20 text-xs font-bold hover:bg-white/5"
+                              >
+                                {p.status === 'AKTIF' ? 'Nonaktif' : 'Aktif'}
+                              </button>
+                            </>
+                          )}
+                          {canDelete && (
+                            <button
+                              type="button"
+                              aria-label={`Hapus ${p.nama}`}
+                              onClick={() => handleDelete(p)}
+                              className="min-h-[34px] px-2.5 rounded-lg border border-brandred/50 text-brandred dark:text-red-300 text-xs font-bold hover:bg-brandred/10"
+                            >
+                              <Trash2 className="w-3.5 h-3.5" />
+                            </button>
+                          )}
+                        </div>
+                      )}
                     </div>
                   </div>
                 );

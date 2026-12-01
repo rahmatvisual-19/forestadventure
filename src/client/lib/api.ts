@@ -1,4 +1,4 @@
-import { AdminPageKey } from '../../shared/permissions';
+import { AdminPageKey, PagePermissionsMap } from '../../shared/permissions';
 
 const TOKEN_KEY = 'atc_auth_token';
 const USER_KEY = 'atc_auth_user';
@@ -9,6 +9,7 @@ export interface SessionUser {
   email: string;
   role: 'admin' | 'petugas';
   akses_halaman?: AdminPageKey[];
+  akses_crud?: PagePermissionsMap;
 }
 
 export function getStoredToken(): string | null {
