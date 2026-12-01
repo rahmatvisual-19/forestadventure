@@ -10,6 +10,8 @@ import {
 } from 'lucide-react';
 import { apiFetch, getStoredUser } from '../../lib/api';
 import { estimateDataUrlBytes, formatFileSize, readAndCompressImageFile } from '../../lib/image';
+import { RichTextEditor } from '../../components/RichTextEditor';
+import { normalizeAndSanitizeRichText } from '../../lib/richText';
 import { hasPagePermission } from '../../../shared/permissions';
 
 const WA_VARIABLES = [
@@ -376,12 +378,12 @@ export function AdminSettingsPage() {
             <label htmlFor="set-syarat-sewa" className={labelClass}>
               Syarat &amp; ketentuan sewa (tampil di modal S&amp;K &amp; invoice)
             </label>
-            <textarea
+            <RichTextEditor
               id="set-syarat-sewa"
-              rows={4}
               value={form.syarat_sewa || ''}
-              onChange={(e) => handleChange('syarat_sewa', e.target.value)}
-              className={textareaClass}
+              onChange={(html) => handleChange('syarat_sewa', normalizeAndSanitizeRichText(html))}
+              disabled={!canUpdateSettings}
+              placeholder="Ketik syarat & ketentuan penyewaan seperti di Google Docs..."
             />
           </div>
         </section>

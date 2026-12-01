@@ -77,3 +77,72 @@
     color: #12291c !important;
   }
 }
+
+/* Typography WYSIWYG ala Google Docs untuk Syarat & Ketentuan (Editor, Modal S&K, Invoice) */
+.rich-doc-content:empty::before {
+  content: attr(data-placeholder);
+  opacity: 0.45;
+  pointer-events: none;
+}
+
+.rich-doc-content p,
+.rich-doc-content div {
+  margin-bottom: 0.45rem;
+}
+
+.rich-doc-content p:last-child,
+.rich-doc-content div:last-child,
+.rich-doc-content ul:last-child,
+.rich-doc-content ol:last-child {
+  margin-bottom: 0;
+}
+
+.rich-doc-content h2 {
+  font-size: 1.125rem;
+  font-weight: 800;
+  line-height: 1.3;
+  margin-top: 0.6rem;
+  margin-bottom: 0.35rem;
+}
+
+.rich-doc-content h3 {
+  font-size: 0.975rem;
+  font-weight: 700;
+  line-height: 1.35;
+  margin-top: 0.5rem;
+  margin-bottom: 0.3rem;
+}
+
+.rich-doc-content ul {
+  list-style-type: disc;
+  padding-left: 1.35rem;
+  margin-bottom: 0.5rem;
+}
+
+.rich-doc-content ol {
+  list-style-type: decimal;
+  padding-left: 1.35rem;
+  margin-bottom: 0.5rem;
+}
+
+.rich-doc-content li {
+  margin-bottom: 0.2rem;
+}
+
+.rich-doc-content blockquote {
+  border-left: 3px solid #f59e0b;
+  padding: 0.35rem 0.75rem;
+  margin: 0.5rem 0;
+  background: rgba(245, 158, 11, 0.08);
+  border-radius: 0.25rem;
+  font-style: italic;
+}
+
+.rich-doc-content b,
+.rich-doc-content strong {
+  font-weight: 700;
+}
+
+.rich-doc-content u {
+  text-decoration: underline;
+}

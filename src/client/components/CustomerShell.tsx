@@ -15,6 +15,7 @@ import {
   normalizeWhatsAppNumber,
 } from '../lib/format';
 import { readAndCompressImageFile } from '../lib/image';
+import { DEFAULT_TERMS_HTML, normalizeAndSanitizeRichText } from '../lib/richText';
 import { CatalogItemDTO } from '../../shared/types';
 import {
   calculateTieredItemRentalCost,
@@ -666,21 +667,9 @@ export function CustomerShell({ children }: { children: React.ReactNode }) {
     () => buildOrderConfirmWaUrl(createdOrderSuccess),
     [createdOrderSuccess, storeWaPhone, publicSettingsQuery.data?.nama_usaha]
   );
-  const termsLines = useMemo(() => {
-    const raw = (publicSettingsQuery.data?.syarat_sewa || '').trim();
-    if (raw) {
-      return raw
-        .split(/\r?\n/)
-        .map((line) => line.trim())
-        .filter(Boolean);
-    }
-    return [
-      '1. Penyewa wajib meninggalkan 1 identitas asli (KTP/SIM/Paspor/KTM) sesuai pilihan dokumen jaminan saat pengambilan alat.',
-      '2. Pembayaran dilakukan melalui QRIS sebesar total biaya sewa dan dibuktikan dengan unggah bukti transaksi.',
-      '3. Identitas jaminan dikembalikan penuh saat seluruh alat kembali tepat waktu dalam kondisi baik dan lengkap.',
-      '4. Keterlambatan pengembalian dikenakan denda 50% dari harga sewa harian per hari keterlambatan.',
-      '5. Untuk opsi Antar ke Lokasi, pastikan alamat pengantaran jelas dan nomor WhatsApp aktif saat kurir menuju lokasi.',
-    ];
+  const termsHtml = useMemo(() => {
+    const cleaned = normalizeAndSanitizeRichText(publicSettingsQuery.data?.syarat_sewa);
+    return cleaned || DEFAULT_TERMS_HTML;
   }, [publicSettingsQuery.data?.syarat_sewa]);
 
   return (
@@ -1531,15 +1520,10 @@ export function CustomerShell({ children }: { children: React.ReactNode }) {
                 <h3 className="font-heading font-bold uppercase text-base sm:text-lg">
                   Ketentuan yang berlaku
                 </h3>
-                <div className="space-y-1.5 text-xs sm:text-sm leading-relaxed text-pine/90 dark:text-offwhite/90">
-                  {termsLines.map((line, idx) => (
-                    <p key={idx}>{line}</p>
-                  ))}
-                  <p>
-                    Pembayaran pesanan dilakukan penuh melalui QRIS sesuai total tagihan sebelum
-                    pesanan diproses oleh admin.
-                  </p>
-                </div>
+                <div
+                  className="rich-doc-content text-xs sm:text-sm leading-relaxed text-pine/90 dark:text-offwhite/90"
+                  dangerouslySetInnerHTML={{ __html: termsHtml }}
+                />
               </div>
 
               <label className="flex items-start gap-2.5 p-3 rounded border border-pine/30 dark:border-amber/50 bg-amber/10 cursor-pointer">

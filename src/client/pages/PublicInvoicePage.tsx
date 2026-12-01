@@ -9,6 +9,7 @@ import {
   getPaymentStatusLabel,
 } from '../lib/format';
 import { readAndCompressImageFile } from '../lib/image';
+import { normalizeAndSanitizeRichText } from '../lib/richText';
 
 export function PublicInvoicePage() {
   const { kode } = useParams<{ kode: string }>();
@@ -521,8 +522,13 @@ export function PublicInvoicePage() {
 
         {/* Syarat & Ketentuan Sewa */}
         <footer className="mt-6 pt-4 border-t border-pine/20 text-xs text-pine/80">
-          <p className="font-bold uppercase mb-1">Syarat dan ketentuan sewa:</p>
-          <p className="whitespace-pre-line leading-relaxed">{settings.syarat_sewa}</p>
+          <p className="font-bold uppercase mb-1.5">Syarat dan ketentuan sewa:</p>
+          <div
+            className="rich-doc-content leading-relaxed"
+            dangerouslySetInnerHTML={{
+              __html: normalizeAndSanitizeRichText(settings.syarat_sewa),
+            }}
+          />
         </footer>
       </article>
 
