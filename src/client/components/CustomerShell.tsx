@@ -569,6 +569,46 @@ export function CustomerShell({ children }: { children: React.ReactNode }) {
     }
   };
 
+  const storeWaPhone = normalizeWhatsAppNumber(publicSettingsQuery.data?.kontak_wa || '');
+  const buildOrderConfirmWaUrl = (orderObj: any) => {
+    if (!orderObj || !storeWaPhone) return '';
+    const inv = orderObj?.invoices?.[0] || null;
+    const origin = typeof window !== 'undefined' ? window.location.origin : '';
+    const invoiceUrl = inv
+      ? `${origin}/invoice/${encodeURIComponent(inv.nomor)}?token=${encodeURIComponent(
+          inv.token_publik
+        )}`
+      : '';
+    const storeName = publicSettingsQuery.data?.nama_usaha || 'Forest Adventure';
+    const itemsSummary = Array.isArray(orderObj.order_items)
+      ? orderObj.order_items
+          .map((oi: any) => `- ${oi.item?.nama || oi.nama || 'Alat'} (${oi.qty} unit)`)
+          .join('\n')
+      : '';
+    const lines = [
+      `Halo Admin *${storeName}*, saya baru saja membuat pesanan sewa dan mengunggah bukti pembayaran QRIS.`,
+      '',
+      `Kode Pesanan: *${orderObj.kode}*`,
+      inv ? `Nomor Invoice: *${inv.nomor}*` : '',
+      `Nama Penyewa: ${orderObj.customer?.nama || '-'}`,
+      `WhatsApp: ${orderObj.customer?.whatsapp || '-'}`,
+      `Jadwal Sewa: ${formatTanggalIndo(orderObj.tanggal_ambil)} s/d ${formatTanggalIndo(
+        orderObj.tanggal_kembali
+      )} (${orderObj.durasi_hari} hari)`,
+      `Metode: ${
+        orderObj.metode_penerimaan === 'ANTAR_KE_LOKASI'
+          ? `Antar ke Lokasi (${orderObj.alamat_pengantaran || '-'})`
+          : 'Ambil di Toko (Basecamp)'
+      }`,
+      inv ? `Total Biaya Sewa: *${formatRupiah(inv.total)}*` : '',
+      itemsSummary ? `\nRincian Alat:\n${itemsSummary}` : '',
+      invoiceUrl ? `\nLink Invoice Online:\n${invoiceUrl}` : '',
+      '',
+      'Mohon dibantu verifikasi dan konfirmasinya ya Admin. Terima kasih.',
+    ].filter((line, idx, arr) => !(line === '' && arr[idx - 1] === ''));
+    return `https://wa.me/${storeWaPhone}?text=${encodeURIComponent(lines.join('\n'))}`;
+  };
+
   const onSubmitCheckout = async (values: CheckoutFormValues) => {
     setCheckoutServerError(null);
     if (!isTermsAgreed) {
@@ -607,53 +647,25 @@ export function CustomerShell({ children }: { children: React.ReactNode }) {
       setIsCartOpen(false);
       resetForm();
       queryClient.invalidateQueries({ queryKey: ['catalog'] });
+
+      // Otomatis membuka WhatsApp dengan rincian pesanan & link invoice siap kirim
+      const waUrl = buildOrderConfirmWaUrl(res.order);
+      if (waUrl) {
+        const popup = window.open(waUrl, '_blank', 'noopener,noreferrer');
+        if (!popup) {
+          window.location.href = waUrl;
+        }
+      }
     } catch (err: any) {
       setCheckoutServerError(err.message || 'Gagal mengirim pesanan. Periksa kembali stok alat.');
     }
   };
 
   const createdInvoice = createdOrderSuccess?.invoices?.[0] || null;
-  const storeWaPhone = normalizeWhatsAppNumber(publicSettingsQuery.data?.kontak_wa || '');
-  const confirmWaUrl = useMemo(() => {
-    if (!createdOrderSuccess || !storeWaPhone) return '';
-    const origin = typeof window !== 'undefined' ? window.location.origin : '';
-    const invoiceUrl = createdInvoice
-      ? `${origin}/invoice/${encodeURIComponent(createdInvoice.nomor)}?token=${encodeURIComponent(
-          createdInvoice.token_publik
-        )}`
-      : '';
-    const storeName = publicSettingsQuery.data?.nama_usaha || 'Forest Adventure';
-    const itemsSummary = Array.isArray(createdOrderSuccess.order_items)
-      ? createdOrderSuccess.order_items
-          .map(
-            (oi: any) =>
-              `- ${oi.item?.nama || oi.nama || 'Alat'} (${oi.qty} unit)`
-          )
-          .join('\n')
-      : '';
-    const lines = [
-      `Halo Admin *${storeName}*, saya baru saja membuat pesanan sewa dan mengunggah bukti pembayaran QRIS.`,
-      '',
-      `Kode Pesanan: *${createdOrderSuccess.kode}*`,
-      createdInvoice ? `Nomor Invoice: *${createdInvoice.nomor}*` : '',
-      `Nama Penyewa: ${createdOrderSuccess.customer?.nama || '-'}`,
-      `WhatsApp: ${createdOrderSuccess.customer?.whatsapp || '-'}`,
-      `Jadwal Sewa: ${formatTanggalIndo(createdOrderSuccess.tanggal_ambil)} s/d ${formatTanggalIndo(
-        createdOrderSuccess.tanggal_kembali
-      )} (${createdOrderSuccess.durasi_hari} hari)`,
-      `Metode: ${
-        createdOrderSuccess.metode_penerimaan === 'ANTAR_KE_LOKASI'
-          ? `Antar ke Lokasi (${createdOrderSuccess.alamat_pengantaran || '-'})`
-          : 'Ambil di Toko (Basecamp)'
-      }`,
-      createdInvoice ? `Total Biaya Sewa: *${formatRupiah(createdInvoice.total)}*` : '',
-      itemsSummary ? `\nRincian Alat:\n${itemsSummary}` : '',
-      invoiceUrl ? `\nLink Invoice Online:\n${invoiceUrl}` : '',
-      '',
-      'Mohon dibantu verifikasi dan konfirmasinya ya Admin. Terima kasih.',
-    ].filter((line, idx, arr) => !(line === '' && arr[idx - 1] === ''));
-    return `https://wa.me/${storeWaPhone}?text=${encodeURIComponent(lines.join('\n'))}`;
-  }, [createdOrderSuccess, createdInvoice, storeWaPhone, publicSettingsQuery.data?.nama_usaha]);
+  const confirmWaUrl = useMemo(
+    () => buildOrderConfirmWaUrl(createdOrderSuccess),
+    [createdOrderSuccess, storeWaPhone, publicSettingsQuery.data?.nama_usaha]
+  );
   const termsLines = useMemo(() => {
     const raw = (publicSettingsQuery.data?.syarat_sewa || '').trim();
     if (raw) {
