@@ -3,7 +3,9 @@ import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { CustomerShell } from '../components/CustomerShell';
 import { EquipmentIllustration } from '../components/EquipmentIllustration';
+import { SkeletonCard } from '../components/ui';
 import { apiFetch } from '../lib/api';
+import { readFastCache, writeFastCache } from '../lib/fastCache';
 import { useCart } from '../lib/cart';
 import { formatRupiah, formatTanggalIndo } from '../lib/format';
 import {
@@ -27,16 +29,22 @@ export function LandingPage() {
     setPersentaseDeposit,
   } = useCart();
 
+  const catalogCacheKey = `catalog:${tanggalAmbil}:${tanggalKembali}`;
   const catalogQuery = useQuery({
     queryKey: ['catalog', tanggalAmbil, tanggalKembali],
-    queryFn: () =>
-      apiFetch<{
+    queryFn: async () => {
+      const data = await apiFetch<{
         tanggal_ambil: string;
         tanggal_kembali: string;
         durasi_hari: number;
         persentase_deposit: number;
         items: CatalogItemDTO[];
-      }>(`/api/catalog?tanggal_ambil=${tanggalAmbil}&tanggal_kembali=${tanggalKembali}`),
+      }>(`/api/catalog?tanggal_ambil=${tanggalAmbil}&tanggal_kembali=${tanggalKembali}`);
+      writeFastCache(catalogCacheKey, data, 120_000);
+      return data;
+    },
+    initialData: () => readFastCache(catalogCacheKey),
+    staleTime: 60_000,
   });
 
   useEffect(() => {
@@ -175,10 +183,10 @@ export function LandingPage() {
         </div>
 
         {catalogQuery.isLoading ? (
-          <div className="p-8 sm:p-10 text-center rounded bg-offwhite-card dark:bg-pine-surface border border-pine/15">
-            <p className="font-heading font-bold uppercase text-xl sm:text-2xl">
-              Memuat perlengkapan pilihan...
-            </p>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6">
+            {Array.from({ length: 4 }).map((_, idx) => (
+              <SkeletonCard key={idx} />
+            ))}
           </div>
         ) : (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6">

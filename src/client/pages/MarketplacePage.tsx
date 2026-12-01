@@ -3,6 +3,7 @@ import { useQuery } from '@tanstack/react-query';
 import { MessageCircle, Package, Search, Tag } from 'lucide-react';
 import { CustomerShell } from '../components/CustomerShell';
 import { formatRupiah } from '../lib/format';
+import { readFastCache, writeFastCache } from '../lib/fastCache';
 import { MpCategory, mpFetch, MpProduct } from '../components/marketplace/marketplaceApi';
 import {
   buildWhatsappBuyUrl,
@@ -36,11 +37,17 @@ export function MarketplacePage() {
   >('terbaru');
   const [page, setPage] = useState(1);
 
-  // Data
-  const [categories, setCategories] = useState<MpCategory[]>([]);
-  const [products, setProducts] = useState<MpProduct[]>([]);
+  // Data (inisialisasi dari fastCache agar tampilan langsung muncul instan)
+  const [categories, setCategories] = useState<MpCategory[]>(
+    () => readFastCache<MpCategory[]>('mp-categories') || []
+  );
+  const [products, setProducts] = useState<MpProduct[]>(
+    () => readFastCache<MpProduct[]>('mp-products:default') || []
+  );
   const [pagination, setPagination] = useState({ page: 1, limit: 12, total: 0, total_pages: 1 });
-  const [loadingProducts, setLoadingProducts] = useState(true);
+  const [loadingProducts, setLoadingProducts] = useState(
+    () => !(readFastCache<MpProduct[]>('mp-products:default')?.length)
+  );
   const [productsError, setProductsError] = useState<string | null>(null);
 
   // Debounce pencarian 350ms
@@ -54,33 +61,64 @@ export function MarketplacePage() {
 
   useEffect(() => {
     mpFetch<MpCategory[]>('/api/marketplace/categories')
-      .then((data) => setCategories(data))
+      .then((data) => {
+        setCategories(data);
+        writeFastCache('mp-categories', data);
+      })
       .catch(() => undefined);
   }, []);
 
   const loadProducts = useCallback(async () => {
-    setLoadingProducts(true);
+    const params = new URLSearchParams();
+    if (debouncedQuery) params.set('q', debouncedQuery);
+    if (categoryFilter) params.set('category', categoryFilter);
+    if (conditionFilter) params.set('condition', conditionFilter);
+    if (minPrice.trim()) params.set('minPrice', minPrice.trim());
+    if (maxPrice.trim()) params.set('maxPrice', maxPrice.trim());
+    params.set('sort', sortBy);
+    params.set('page', String(page));
+    params.set('limit', '12');
+
+    const queryStr = params.toString();
+    const isDefaultView =
+      !debouncedQuery &&
+      !categoryFilter &&
+      !conditionFilter &&
+      !minPrice.trim() &&
+      !maxPrice.trim() &&
+      sortBy === 'terbaru' &&
+      page === 1;
+    const cacheKey = isDefaultView ? 'mp-products:default' : `mp-products:${queryStr}`;
+    const cached = readFastCache<{
+      items: MpProduct[];
+      pagination: { page: number; limit: number; total: number; total_pages: number };
+    }>(`mp-res:${queryStr}`);
+
+    if (cached) {
+      setProducts(cached.items);
+      setPagination(cached.pagination);
+      setLoadingProducts(false);
+    } else if (!isDefaultView || products.length === 0) {
+      setLoadingProducts(true);
+    }
+
     setProductsError(null);
     try {
-      const params = new URLSearchParams();
-      if (debouncedQuery) params.set('q', debouncedQuery);
-      if (categoryFilter) params.set('category', categoryFilter);
-      if (conditionFilter) params.set('condition', conditionFilter);
-      if (minPrice.trim()) params.set('minPrice', minPrice.trim());
-      if (maxPrice.trim()) params.set('maxPrice', maxPrice.trim());
-      params.set('sort', sortBy);
-      params.set('page', String(page));
-      params.set('limit', '12');
-
       const data = await mpFetch<{
         items: MpProduct[];
         pagination: { page: number; limit: number; total: number; total_pages: number };
-      }>(`/api/products?${params.toString()}`);
+      }>(`/api/products?${queryStr}`);
 
       setProducts(data.items);
       setPagination(data.pagination);
+      writeFastCache(`mp-res:${queryStr}`, data, 120_000);
+      if (isDefaultView) {
+        writeFastCache(cacheKey, data.items, 120_000);
+      }
     } catch (err: any) {
-      setProductsError(err.message || 'Gagal memuat katalog barang.');
+      if (!cached) {
+        setProductsError(err.message || 'Gagal memuat katalog barang.');
+      }
     } finally {
       setLoadingProducts(false);
     }

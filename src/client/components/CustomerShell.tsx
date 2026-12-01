@@ -17,6 +17,7 @@ import {
   normalizeWhatsAppNumber,
 } from '../lib/format';
 import { readAndCompressImageFile } from '../lib/image';
+import { readFastCache, writeFastCache } from '../lib/fastCache';
 import { DEFAULT_TERMS_HTML, normalizeAndSanitizeRichText } from '../lib/richText';
 import { CatalogItemDTO } from '../../shared/types';
 import {
@@ -458,8 +459,8 @@ export function CustomerShell({ children }: { children: React.ReactNode }) {
 
   const publicSettingsQuery = useQuery({
     queryKey: ['public-settings'],
-    queryFn: () =>
-      apiFetch<{
+    queryFn: async () => {
+      const data = await apiFetch<{
         nama_usaha: string;
         alamat_usaha?: string;
         logo_image_url?: string;
@@ -475,7 +476,11 @@ export function CustomerShell({ children }: { children: React.ReactNode }) {
         qris_nmid?: string;
         kontak_wa: string;
         syarat_sewa: string;
-      }>('/api/public/settings'),
+      }>('/api/public/settings');
+      writeFastCache('public-settings', data);
+      return data;
+    },
+    initialData: () => readFastCache('public-settings'),
     staleTime: 60_000,
   });
 

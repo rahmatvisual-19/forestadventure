@@ -60,8 +60,10 @@ function withInventoryLock<T>(fn: () => Promise<T>): Promise<T> {
 }
 
 const READ_CACHE_TTL_MS = 60_000;
+const ITEMS_CACHE_TTL_MS = 30_000;
 let settingsCache: { data: Record<string, string>; expiresAt: number } | null = null;
 let categoriesCache: { data: Array<{ id: number; nama: string; urutan: number; dibuat_pada: Date }>; expiresAt: number } | null = null;
+let activeItemsCache: { data: Awaited<ReturnType<typeof prisma.item.findMany>>; expiresAt: number } | null = null;
 let defaultCategoriesChecked = false;
 
 function invalidateSettingsCache() {
@@ -70,6 +72,23 @@ function invalidateSettingsCache() {
 
 function invalidateCategoriesCache() {
   categoriesCache = null;
+}
+
+function invalidateActiveItemsCache() {
+  activeItemsCache = null;
+}
+
+async function getActiveItemsCached() {
+  const now = Date.now();
+  if (activeItemsCache && activeItemsCache.expiresAt > now) {
+    return activeItemsCache.data;
+  }
+  const items = await prisma.item.findMany({
+    where: { aktif: true },
+    orderBy: { id: 'asc' },
+  });
+  activeItemsCache = { data: items, expiresAt: now + ITEMS_CACHE_TTL_MS };
+  return items;
 }
 
 async function getSettingsMap(): Promise<Record<string, string>> {
@@ -236,6 +255,8 @@ function enrichOrderWithEffectiveStatus<
 app.get('/api/public/settings', async (_req, res) => {
   try {
     const map = await getSettingsMap();
+    res.setHeader('Cache-Control', 'public, max-age=30, s-maxage=60, stale-while-revalidate=300');
+    res.setHeader('Netlify-CDN-Cache-Control', 'public, s-maxage=60, stale-while-revalidate=300');
     res.json({
       nama_usaha: map.nama_usaha || 'Forest Adventure',
       alamat_usaha: map.alamat_usaha || '',
@@ -268,6 +289,8 @@ app.get('/api/public/settings', async (_req, res) => {
 app.get('/api/categories', async (_req, res) => {
   try {
     const rows = await ensureDefaultCategories();
+    res.setHeader('Cache-Control', 'public, max-age=30, s-maxage=60, stale-while-revalidate=300');
+    res.setHeader('Netlify-CDN-Cache-Control', 'public, s-maxage=60, stale-while-revalidate=300');
     res.json({ categories: rows.map((c) => c.nama) });
   } catch {
     res.status(500).json({ error: 'Gagal memuat daftar kategori.' });
@@ -289,13 +312,9 @@ app.get('/api/catalog', async (req, res) => {
       return;
     }
 
-    const [items, reservations, settings, categoryRows] = await Promise.all([
-      prisma.item.findMany({
-        where: { aktif: true },
-        orderBy: { id: 'asc' },
-      }),
+    const [items, reservations, categoryRows] = await Promise.all([
+      getActiveItemsCached(),
       getActiveReservations(),
-      getSettingsMap(),
       ensureDefaultCategories(),
     ]);
 
@@ -325,6 +344,8 @@ app.get('/api/catalog', async (req, res) => {
       };
     });
 
+    res.setHeader('Cache-Control', 'public, max-age=10, s-maxage=15, stale-while-revalidate=60');
+    res.setHeader('Netlify-CDN-Cache-Control', 'public, s-maxage=15, stale-while-revalidate=60');
     res.json({
       tanggal_ambil: tanggalAmbil,
       tanggal_kembali: tanggalKembali,
@@ -2563,6 +2584,7 @@ app.post('/api/admin/items', requireAuth, requirePageAccess('alat', 'create'), a
         aktif: aktif !== undefined ? Boolean(aktif) : true,
       },
     });
+    invalidateActiveItemsCache();
     res.status(201).json({ item });
   } catch (err) {
     res.status(500).json({ error: 'Gagal menambahkan alat baru.' });
@@ -2617,6 +2639,7 @@ app.put('/api/admin/items/:id', requireAuth, requirePageAccess('alat', 'update')
       },
     });
 
+    invalidateActiveItemsCache();
     res.json({ item: updated });
   } catch (err) {
     res.status(500).json({ error: 'Gagal memperbarui data alat.' });
@@ -2645,6 +2668,7 @@ app.delete('/api/admin/items/:id', requireAuth, requirePageAccess('alat', 'delet
     }
 
     await prisma.item.delete({ where: { id } });
+    invalidateActiveItemsCache();
     res.json({ deleted: true });
   } catch (err) {
     res.status(500).json({ error: 'Gagal menghapus alat.' });

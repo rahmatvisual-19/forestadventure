@@ -1,6 +1,8 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { apiFetch } from '../lib/api';
+import { readFastCache, writeFastCache } from '../lib/fastCache';
+import { SkeletonCard } from '../components/ui';
 import { formatRupiah, formatTanggalIndo } from '../lib/format';
 import {
   addDaysToDateString,
@@ -33,17 +35,23 @@ export function CatalogPage() {
   const [sortBy, setSortBy] = useState<'rekomendasi' | 'termurah' | 'termahal'>('rekomendasi');
   const [isMobileDateOpen, setIsMobileDateOpen] = useState(false);
 
+  const catalogCacheKey = `catalog:${tanggalAmbil}:${tanggalKembali}`;
   const catalogQuery = useQuery({
     queryKey: ['catalog', tanggalAmbil, tanggalKembali],
-    queryFn: () =>
-      apiFetch<{
+    queryFn: async () => {
+      const data = await apiFetch<{
         tanggal_ambil: string;
         tanggal_kembali: string;
         durasi_hari: number;
         persentase_deposit: number;
         categories?: string[];
         items: CatalogItemDTO[];
-      }>(`/api/catalog?tanggal_ambil=${tanggalAmbil}&tanggal_kembali=${tanggalKembali}`),
+      }>(`/api/catalog?tanggal_ambil=${tanggalAmbil}&tanggal_kembali=${tanggalKembali}`);
+      writeFastCache(catalogCacheKey, data, 120_000);
+      return data;
+    },
+    initialData: () => readFastCache(catalogCacheKey),
+    staleTime: 60_000,
   });
 
   const catalogItems = catalogQuery.data?.items || [];

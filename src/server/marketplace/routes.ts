@@ -107,6 +107,8 @@ marketplaceRouter.get('/marketplace/auth/me', requireMpAuth, async (req, res) =>
 marketplaceRouter.get('/marketplace/categories', async (_req, res) => {
   try {
     const categories = await listMpCategories();
+    res.setHeader('Cache-Control', 'public, max-age=30, s-maxage=60, stale-while-revalidate=300');
+    res.setHeader('Netlify-CDN-Cache-Control', 'public, s-maxage=60, stale-while-revalidate=300');
     res.json({ success: true, data: categories });
   } catch (err) {
     handleMpRouteError(err, res);
@@ -121,6 +123,8 @@ marketplaceRouter.get('/categories', async (req: Request, res: Response, next: N
   }
   try {
     const categories = await listMpCategories();
+    res.setHeader('Cache-Control', 'public, max-age=30, s-maxage=60, stale-while-revalidate=300');
+    res.setHeader('Netlify-CDN-Cache-Control', 'public, s-maxage=60, stale-while-revalidate=300');
     res.json({ success: true, data: categories });
   } catch (err) {
     handleMpRouteError(err, res);
@@ -154,6 +158,10 @@ marketplaceRouter.get('/products', optionalMpAuth, async (req, res) => {
   try {
     const query = mpProductQuerySchema.parse(req.query);
     const result = await listMpProducts(query, req.mpUser?.id, req.mpUser?.role);
+    if (!req.mpUser) {
+      res.setHeader('Cache-Control', 'public, max-age=15, s-maxage=30, stale-while-revalidate=120');
+      res.setHeader('Netlify-CDN-Cache-Control', 'public, s-maxage=30, stale-while-revalidate=120');
+    }
     res.json({ success: true, data: result });
   } catch (err) {
     handleMpRouteError(err, res);
