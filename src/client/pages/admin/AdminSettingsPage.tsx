@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   ArrowDown,
@@ -36,8 +37,49 @@ const WA_VARIABLES = [
   '{link_invoice}',
 ];
 
+type SettingsTabKey = 'identitas' | 'aturan' | 'cara-sewa' | 'whatsapp';
+
+const SETTINGS_TABS: Array<{
+  key: SettingsTabKey;
+  label: string;
+  shortDesc: string;
+  icon: React.ComponentType<{ className?: string }>;
+}> = [
+  {
+    key: 'identitas',
+    label: 'Identitas usaha, logo, tab browser & footer',
+    shortDesc: 'Logo, nama usaha, favicon, alamat, jam buka & sosmed',
+    icon: Building2,
+  },
+  {
+    key: 'aturan',
+    label: 'Aturan biaya, rekening, & syarat sewa',
+    shortDesc: 'Denda, prefix kode, rekening, QRIS & editor S&K',
+    icon: SlidersHorizontal,
+  },
+  {
+    key: 'cara-sewa',
+    label: 'Panduan cara sewa (halaman beranda)',
+    shortDesc: 'Judul & kartu langkah penyewaan di halaman Beranda',
+    icon: BookOpen,
+  },
+  {
+    key: 'whatsapp',
+    label: 'Template pesan WhatsApp',
+    shortDesc: 'Pesan balasan cepat konfirmasi, pengingat & invoice',
+    icon: MessageSquare,
+  },
+];
+
 export function AdminSettingsPage() {
   const queryClient = useQueryClient();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const rawTab = searchParams.get('tab') as SettingsTabKey | null;
+  const activeTab: SettingsTabKey =
+    rawTab && SETTINGS_TABS.some((t) => t.key === rawTab) ? rawTab : 'identitas';
+  const handleTabChange = (tab: SettingsTabKey) => {
+    setSearchParams({ tab }, { replace: true });
+  };
   const currentUser = getStoredUser();
   const canUpdateSettings = hasPagePermission(
     currentUser?.akses_crud,
@@ -226,10 +268,67 @@ export function AdminSettingsPage() {
         </div>
       )}
 
-      {/* Grid 2 Kolom untuk Identitas & Aturan Bisnis */}
-      <div className="grid grid-cols-1 xl:grid-cols-2 gap-5 items-start">
-        {/* 1. Identitas Usaha & Kop Invoice */}
-        <section className="p-5 rounded-xl bg-offwhite-card dark:bg-[#12261b] border border-pine/15 dark:border-white/10 space-y-4">
+      {/* 4 Sub-Menu Tab Pengaturan */}
+      <div
+        role="tablist"
+        aria-label="Kategori Pengaturan"
+        className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-2.5"
+      >
+        {SETTINGS_TABS.map((tab, idx) => {
+          const Icon = tab.icon;
+          const isActive = activeTab === tab.key;
+          return (
+            <button
+              key={tab.key}
+              type="button"
+              role="tab"
+              aria-selected={isActive}
+              onClick={() => handleTabChange(tab.key)}
+              className={`min-h-[56px] p-3.5 rounded-xl border text-left transition-all flex items-start gap-3 ${
+                isActive
+                  ? 'bg-pine text-offwhite dark:bg-amber dark:text-pine border-pine dark:border-amber shadow-sm'
+                  : 'bg-offwhite-card dark:bg-[#12261b] text-pine dark:text-offwhite border-pine/15 dark:border-white/10 hover:border-pine/40 dark:hover:border-amber/50'
+              }`}
+            >
+              <span
+                className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 mt-0.5 ${
+                  isActive
+                    ? 'bg-offwhite/15 dark:bg-pine/15 text-amber dark:text-pine'
+                    : 'bg-amber/20 text-pine dark:text-amber'
+                }`}
+              >
+                <Icon className="w-4 h-4" />
+              </span>
+              <span className="min-w-0 flex-1">
+                <span
+                  className={`block text-[10px] font-extrabold uppercase tracking-wider ${
+                    isActive ? 'opacity-80' : 'text-pine/55 dark:text-offwhite/55'
+                  }`}
+                >
+                  Menu {idx + 1}
+                </span>
+                <span className="block text-xs sm:text-sm font-bold leading-snug mt-0.5">
+                  {tab.label}
+                </span>
+                <span
+                  className={`block text-[11px] leading-snug mt-0.5 ${
+                    isActive ? 'opacity-85' : 'text-pine/65 dark:text-offwhite/60'
+                  }`}
+                >
+                  {tab.shortDesc}
+                </span>
+              </span>
+            </button>
+          );
+        })}
+      </div>
+
+      {/* 1. Identitas Usaha, Logo, Tab Browser & Footer */}
+      {activeTab === 'identitas' && (
+        <section
+          role="tabpanel"
+          className="p-5 rounded-xl bg-offwhite-card dark:bg-[#12261b] border border-pine/15 dark:border-white/10 space-y-4"
+        >
           <div className="flex items-center gap-2.5 pb-3 border-b border-pine/10 dark:border-white/10">
             <span className="w-8 h-8 rounded-lg bg-amber/20 text-pine dark:text-amber flex items-center justify-center shrink-0">
               <Building2 className="w-4 h-4" />
@@ -441,10 +540,27 @@ export function AdminSettingsPage() {
               className={textareaClass}
             />
           </div>
+          {canUpdateSettings && (
+            <div className="pt-2 flex justify-end">
+              <button
+                type="submit"
+                disabled={saving}
+                className="min-h-[42px] px-5 py-2 rounded-lg bg-pine text-offwhite dark:bg-amber dark:text-pine font-bold text-xs uppercase tracking-wider inline-flex items-center gap-2 hover:opacity-95 disabled:opacity-50"
+              >
+                <Save className="w-4 h-4" />
+                <span>{saving ? 'Menyimpan...' : 'Simpan pengaturan'}</span>
+              </button>
+            </div>
+          )}
         </section>
+      )}
 
-        {/* 2. Aturan Biaya, Rekening, & Syarat Sewa */}
-        <section className="p-5 rounded-xl bg-offwhite-card dark:bg-[#12261b] border border-pine/15 dark:border-white/10 space-y-4">
+      {/* 2. Aturan Biaya, Rekening, & Syarat Sewa */}
+      {activeTab === 'aturan' && (
+        <section
+          role="tabpanel"
+          className="p-5 rounded-xl bg-offwhite-card dark:bg-[#12261b] border border-pine/15 dark:border-white/10 space-y-4"
+        >
           <div className="flex items-center gap-2.5 pb-3 border-b border-pine/10 dark:border-white/10">
             <span className="w-8 h-8 rounded-lg bg-amber/20 text-pine dark:text-amber flex items-center justify-center shrink-0">
               <SlidersHorizontal className="w-4 h-4" />
@@ -593,11 +709,27 @@ export function AdminSettingsPage() {
               placeholder="Ketik syarat & ketentuan penyewaan seperti di Google Docs..."
             />
           </div>
+          {canUpdateSettings && (
+            <div className="pt-2 flex justify-end">
+              <button
+                type="submit"
+                disabled={saving}
+                className="min-h-[42px] px-5 py-2 rounded-lg bg-pine text-offwhite dark:bg-amber dark:text-pine font-bold text-xs uppercase tracking-wider inline-flex items-center gap-2 hover:opacity-95 disabled:opacity-50"
+              >
+                <Save className="w-4 h-4" />
+                <span>{saving ? 'Menyimpan...' : 'Simpan pengaturan'}</span>
+              </button>
+            </div>
+          )}
         </section>
-      </div>
+      )}
 
       {/* 3. Panduan Cara Sewa (Halaman Beranda) */}
-      <section className="p-5 rounded-xl bg-offwhite-card dark:bg-[#12261b] border border-pine/15 dark:border-white/10 space-y-4">
+      {activeTab === 'cara-sewa' && (
+        <section
+          role="tabpanel"
+          className="p-5 rounded-xl bg-offwhite-card dark:bg-[#12261b] border border-pine/15 dark:border-white/10 space-y-4"
+        >
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-pine/10 dark:border-white/10">
           <div className="flex items-center gap-2.5">
             <span className="w-8 h-8 rounded-lg bg-amber/20 text-pine dark:text-amber flex items-center justify-center shrink-0">
@@ -726,10 +858,27 @@ export function AdminSettingsPage() {
             </div>
           ))}
         </div>
-      </section>
+          {canUpdateSettings && (
+            <div className="pt-2 flex justify-end">
+              <button
+                type="submit"
+                disabled={saving}
+                className="min-h-[42px] px-5 py-2 rounded-lg bg-pine text-offwhite dark:bg-amber dark:text-pine font-bold text-xs uppercase tracking-wider inline-flex items-center gap-2 hover:opacity-95 disabled:opacity-50"
+              >
+                <Save className="w-4 h-4" />
+                <span>{saving ? 'Menyimpan...' : 'Simpan pengaturan'}</span>
+              </button>
+            </div>
+          )}
+        </section>
+      )}
 
       {/* 4. Template Pesan WhatsApp */}
-      <section className="p-5 rounded-xl bg-offwhite-card dark:bg-[#12261b] border border-pine/15 dark:border-white/10 space-y-4">
+      {activeTab === 'whatsapp' && (
+        <section
+          role="tabpanel"
+          className="p-5 rounded-xl bg-offwhite-card dark:bg-[#12261b] border border-pine/15 dark:border-white/10 space-y-4"
+        >
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-pine/10 dark:border-white/10">
           <div className="flex items-center gap-2.5">
             <span className="w-8 h-8 rounded-lg bg-amber/20 text-pine dark:text-amber flex items-center justify-center shrink-0">
@@ -827,17 +976,20 @@ export function AdminSettingsPage() {
           </div>
         </div>
 
-        <div className="pt-2 flex justify-end">
-          <button
-            type="submit"
-            disabled={saving}
-            className="min-h-[42px] px-5 py-2 rounded-lg bg-pine text-offwhite dark:bg-amber dark:text-pine font-bold text-xs uppercase tracking-wider inline-flex items-center gap-2 hover:opacity-95 disabled:opacity-50"
-          >
-            <Save className="w-4 h-4" />
-            <span>{saving ? 'Menyimpan...' : 'Simpan semua pengaturan'}</span>
-          </button>
-        </div>
-      </section>
+        {canUpdateSettings && (
+          <div className="pt-2 flex justify-end">
+            <button
+              type="submit"
+              disabled={saving}
+              className="min-h-[42px] px-5 py-2 rounded-lg bg-pine text-offwhite dark:bg-amber dark:text-pine font-bold text-xs uppercase tracking-wider inline-flex items-center gap-2 hover:opacity-95 disabled:opacity-50"
+            >
+              <Save className="w-4 h-4" />
+              <span>{saving ? 'Menyimpan...' : 'Simpan pengaturan'}</span>
+            </button>
+          </div>
+        )}
+        </section>
+      )}
     </form>
   );
 }
