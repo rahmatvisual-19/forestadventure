@@ -1,6 +1,6 @@
 import React, { useEffect } from 'react';
 import { Link, NavLink, Outlet, useNavigate, useLocation } from 'react-router-dom';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   BarChart3,
   FileText,
@@ -44,6 +44,7 @@ function getDisplayName(rawName: string): string {
 export function AdminLayout() {
   const navigate = useNavigate();
   const location = useLocation();
+  const queryClient = useQueryClient();
   const { mode, cycleMode } = useTheme();
   const token = getStoredToken();
   const user = getStoredUser();
@@ -55,18 +56,18 @@ export function AdminLayout() {
   }, [token, user, navigate]);
 
   const meQuery = useQuery({
-    queryKey: ['auth-me'],
+    queryKey: ['auth-me', token],
     queryFn: () => apiFetch<{ user: SessionUser }>('/api/auth/me'),
     enabled: Boolean(token && user),
-    staleTime: 15000,
+    staleTime: 0,
     refetchOnWindowFocus: true,
   });
 
   useEffect(() => {
-    if (token && meQuery.data?.user) {
+    if (token && user && meQuery.data?.user && meQuery.data.user.id === user.id) {
       setStoredSession(token, meQuery.data.user);
     }
-  }, [token, meQuery.data?.user]);
+  }, [token, user?.id, meQuery.data?.user]);
 
   const dashboardPoll = useQuery({
     queryKey: ['admin-badge-poll'],
@@ -129,6 +130,7 @@ export function AdminLayout() {
 
   const handleLogout = () => {
     clearStoredSession();
+    queryClient.clear();
     navigate('/admin/login');
   };
 

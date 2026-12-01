@@ -1,9 +1,11 @@
 import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
+import { useQueryClient } from '@tanstack/react-query';
 import { apiFetch, setStoredSession } from '../../lib/api';
 
 export function AdminLoginPage() {
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
   const [email, setEmail] = useState('admin@adventuretimecamp.id');
   const [password, setPassword] = useState('AdminCamp2026!');
   const [loading, setLoading] = useState(false);
@@ -18,6 +20,7 @@ export function AdminLoginPage() {
         method: 'POST',
         body: JSON.stringify({ email, password }),
       });
+      queryClient.clear();
       setStoredSession(res.token, res.user);
       navigate('/admin');
     } catch (err: any) {
