@@ -16,6 +16,7 @@ import {
   Trash2,
 } from 'lucide-react';
 import { apiFetch, getStoredUser } from '../../lib/api';
+import { PageLoader } from '../../components/ui';
 import { estimateDataUrlBytes, formatFileSize, readAndCompressImageFile } from '../../lib/image';
 import { RichTextEditor } from '../../components/RichTextEditor';
 import { normalizeAndSanitizeRichText } from '../../lib/richText';
@@ -210,9 +211,10 @@ export function AdminSettingsPage() {
 
   if (settingsQuery.isLoading) {
     return (
-      <div className="p-8 rounded-xl bg-offwhite-card dark:bg-[#12261b] border border-pine/15 dark:border-white/10 text-center">
-        <p className="font-heading font-bold uppercase text-xl">Memuat pengaturan sistem...</p>
-      </div>
+      <PageLoader
+        label="Memuat pengaturan sistem..."
+        sublabel="Mengambil identitas usaha, aturan sewa, dan template WhatsApp."
+      />
     );
   }
 

@@ -2,6 +2,7 @@ import React, { useState, useEffect, useMemo } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { apiFetch, getStoredUser } from '../../lib/api';
+import { PageLoader } from '../../components/ui';
 import { JAMINAN_OPTIONS } from '../../lib/cart';
 import {
   buildWhatsAppUrl,
@@ -225,9 +226,10 @@ export function AdminOrderDetailPage() {
 
   if (detailQuery.isLoading) {
     return (
-      <div className="p-8 text-center rounded bg-offwhite-card dark:bg-pine-surface border border-pine/15">
-        <p className="font-heading font-bold uppercase text-2xl">Memuat rincian pesanan...</p>
-      </div>
+      <PageLoader
+        label="Memuat rincian pesanan..."
+        sublabel="Mengambil daftar alat, status pembayaran, dan log aktivitas."
+      />
     );
   }
 

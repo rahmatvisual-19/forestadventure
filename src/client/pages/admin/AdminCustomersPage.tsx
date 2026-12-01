@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { Pencil, Search } from 'lucide-react';
 import { apiFetch } from '../../lib/api';
+import { SkeletonTable } from '../../components/ui';
 import { formatRupiah, formatTanggalIndo } from '../../lib/format';
 
 function getInitials(name?: string): string {
@@ -133,9 +134,7 @@ export function AdminCustomersPage() {
       {/* Tabel Database Pelanggan */}
       <div className="rounded-xl bg-offwhite-card dark:bg-[#12261b] border border-pine/15 dark:border-white/10 overflow-hidden">
         {custQuery.isLoading ? (
-          <div className="p-8 text-center">
-            <p className="font-heading font-bold uppercase text-xl">Memuat data pelanggan...</p>
-          </div>
+          <SkeletonTable rows={6} label="Memuat data pelanggan..." />
         ) : customers.length === 0 ? (
           <div className="p-8 text-center">
             <p className="font-heading font-bold uppercase text-2xl">

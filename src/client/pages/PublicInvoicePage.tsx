@@ -10,6 +10,7 @@ import {
 } from '../lib/format';
 import { readAndCompressImageFile } from '../lib/image';
 import { normalizeAndSanitizeRichText } from '../lib/richText';
+import { PageLoader } from '../components/ui';
 
 export function PublicInvoicePage() {
   const { kode } = useParams<{ kode: string }>();
@@ -47,8 +48,13 @@ export function PublicInvoicePage() {
 
   if (invoiceQuery.isLoading) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-offwhite text-pine p-6">
-        <p className="font-heading font-bold uppercase text-2xl">Memuat dokumen invoice...</p>
+      <div className="min-h-screen flex items-center justify-center bg-offwhite dark:bg-pine-dark text-pine dark:text-offwhite p-6">
+        <div className="w-full max-w-md">
+          <PageLoader
+            label="Memuat dokumen invoice..."
+            sublabel="Mengambil rincian pesanan dan bukti pembayaran."
+          />
+        </div>
       </div>
     );
   }

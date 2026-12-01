@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Download, TrendingUp, Wallet } from 'lucide-react';
 import { apiFetch } from '../../lib/api';
+import { SkeletonTable } from '../../components/ui';
 import {
   downloadCsv,
   formatRupiah,
@@ -248,9 +249,7 @@ export function AdminReportsPage() {
       {/* Tabel Laporan */}
       <div className="rounded-xl bg-offwhite-card dark:bg-[#12261b] border border-pine/15 dark:border-white/10 overflow-hidden">
         {reportQuery.isLoading ? (
-          <div className="p-8 text-center">
-            <p className="font-heading font-bold uppercase text-xl">Menyusun laporan...</p>
-          </div>
+          <SkeletonTable rows={6} label="Menyusun laporan..." />
         ) : (
           <div className="overflow-x-auto">
             {activeTab === 'transaksi' && (

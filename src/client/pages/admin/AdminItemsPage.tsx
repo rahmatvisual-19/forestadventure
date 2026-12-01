@@ -2,6 +2,7 @@ import React, { useMemo, useRef, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Calendar, Plus, Search } from 'lucide-react';
 import { apiFetch } from '../../lib/api';
+import { SkeletonCard } from '../../components/ui';
 import { formatRupiah, formatTanggalIndo } from '../../lib/format';
 import {
   estimateDataUrlBytes,
@@ -613,8 +614,10 @@ export function AdminItemsPage() {
 
       {/* Grid Kartu Inventaris Alat */}
       {itemsQuery.isLoading ? (
-        <div className="p-10 rounded-2xl bg-offwhite-card dark:bg-[#12261b] border border-pine/15 dark:border-white/10 text-center">
-          <p className="font-heading font-bold uppercase text-xl">Memuat inventaris alat...</p>
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+          {Array.from({ length: 8 }).map((_, idx) => (
+            <SkeletonCard key={idx} />
+          ))}
         </div>
       ) : filteredItems.length === 0 ? (
         <div className="p-10 rounded-2xl bg-offwhite-card dark:bg-[#12261b] border border-pine/15 dark:border-white/10 text-center space-y-2">

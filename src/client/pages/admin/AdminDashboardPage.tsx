@@ -2,6 +2,7 @@ import React from 'react';
 import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { apiFetch, getStoredUser } from '../../lib/api';
+import { PageLoader } from '../../components/ui';
 import {
   formatRupiah,
   formatTanggalIndo,
@@ -22,9 +23,10 @@ export function AdminDashboardPage() {
 
   if (dashQuery.isLoading) {
     return (
-      <div className="p-8 text-center rounded bg-offwhite-card dark:bg-pine-surface border border-pine/15">
-        <p className="font-heading font-bold uppercase text-2xl">Memuat ringkasan operasional...</p>
-      </div>
+      <PageLoader
+        label="Memuat ringkasan operasional..."
+        sublabel="Menghitung statistik pesanan dan ketersediaan alat hari ini."
+      />
     );
   }
 

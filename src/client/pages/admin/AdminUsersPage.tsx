@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Check, Eye, EyeOff, Plus, ShieldCheck, Trash2, UserCog } from 'lucide-react';
 import { apiFetch, getStoredUser } from '../../lib/api';
+import { SkeletonTable } from '../../components/ui';
 import { formatWaktuIndo } from '../../lib/format';
 import {
   ADMIN_PAGES,
@@ -272,9 +273,7 @@ export function AdminUsersPage() {
 
       <div className="rounded-xl bg-offwhite-card dark:bg-[#12261b] border border-pine/15 dark:border-white/10 overflow-hidden">
         {usersQuery.isLoading ? (
-          <div className="p-8 text-center">
-            <p className="font-heading font-bold uppercase text-xl">Memuat daftar pengguna...</p>
-          </div>
+          <SkeletonTable rows={4} label="Memuat daftar pengguna..." />
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-xs sm:text-sm border-collapse min-w-[920px]">

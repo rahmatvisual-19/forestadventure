@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { Download, Search } from 'lucide-react';
 import { apiFetch } from '../../lib/api';
+import { SkeletonTable } from '../../components/ui';
 import {
   downloadCsv,
   formatRupiah,
@@ -224,9 +225,7 @@ export function AdminInvoicesPage() {
       {/* Tabel Invoice */}
       <div className="rounded-xl bg-offwhite-card dark:bg-[#12261b] border border-pine/15 dark:border-white/10 overflow-hidden">
         {invQuery.isLoading ? (
-          <div className="p-8 text-center">
-            <p className="font-heading font-bold uppercase text-xl">Memuat daftar invoice...</p>
-          </div>
+          <SkeletonTable rows={6} label="Memuat daftar invoice..." />
         ) : filtered.length === 0 ? (
           <div className="p-8 text-center">
             <p className="font-heading font-bold uppercase text-2xl">

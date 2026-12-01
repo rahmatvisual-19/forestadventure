@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { Bell, Search } from 'lucide-react';
 import { apiFetch, getStoredUser } from '../../lib/api';
+import { SkeletonTable } from '../../components/ui';
 import {
   formatRupiah,
   getOrderStatusLabel,
@@ -401,9 +402,7 @@ export function AdminOrdersPage() {
       {/* Tabel Pesanan */}
       <div className="rounded-xl bg-offwhite-card dark:bg-[#12261b] border border-pine/15 dark:border-white/10 overflow-hidden">
         {ordersQuery.isLoading ? (
-          <div className="p-8 text-center">
-            <p className="font-heading font-bold uppercase text-xl">Memuat daftar pesanan...</p>
-          </div>
+          <SkeletonTable rows={6} label="Memuat daftar pesanan..." />
         ) : filteredOrders.length === 0 ? (
           <div className="p-8 text-center">
             <p className="font-heading font-bold uppercase text-2xl">
