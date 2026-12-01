@@ -2150,11 +2150,11 @@ app.put('/api/admin/invoices/:id/revise', requireAuth, requirePageAccess('invoic
   }
 });
 
-// Catat Pembayaran pada Invoice (Termasuk fitur Tandai Lunas)
+// Catat Pembayaran pada Invoice (Termasuk fitur Input Sisa DP & Tandai Lunas)
 app.post(
   '/api/admin/invoices/:id/payments',
   requireAuth,
-  requireRole(['admin']),
+  requirePageAccess('invoice', 'update'),
   async (req, res) => {
     try {
       const invoiceId = Number(req.params.id);
@@ -2169,7 +2169,9 @@ app.post(
       }
 
       const nominal = Math.round(Number(req.body?.nominal || 0));
-      const metode = req.body?.metode === 'TRANSFER' ? 'TRANSFER' : 'TUNAI';
+      const rawMetode = String(req.body?.metode || 'TUNAI').toUpperCase();
+      const metode =
+        rawMetode === 'TRANSFER' ? 'TRANSFER' : rawMetode === 'QRIS' ? 'QRIS' : 'TUNAI';
       const tanggal = String(req.body?.tanggal || getTodayDateString());
       const catatan = String(req.body?.catatan || '').trim();
 

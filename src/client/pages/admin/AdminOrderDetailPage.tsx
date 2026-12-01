@@ -926,45 +926,61 @@ export function AdminOrderDetailPage() {
                           Kirim via WhatsApp
                         </a>
 
+                        {summary.sisa_tagihan > 0 && (
+                          <div className="w-full mb-1 p-3 rounded-lg bg-amber/15 border border-amber/60 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+                            <div className="text-xs">
+                              <span className="font-extrabold uppercase text-pine dark:text-amber block">
+                                {inv.status_pembayaran === 'DIBAYAR_SEBAGIAN'
+                                  ? 'Sisa Pembayaran DP Belum Lunas'
+                                  : 'Tagihan Belum Dibayar'}
+                              </span>
+                              <span className="text-pine/80 dark:text-offwhite/80 tabular-nums">
+                                Sisa yang harus dibayar penyewa:{' '}
+                                <strong>{formatRupiah(summary.sisa_tagihan)}</strong>
+                              </span>
+                            </div>
+                            <div className="flex flex-wrap items-center gap-2 shrink-0">
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setPaymentModalInvoice(inv);
+                                  setPayNominal(summary.sisa_tagihan);
+                                  setPayCatatan(
+                                    inv.status_pembayaran === 'DIBAYAR_SEBAGIAN'
+                                      ? 'Pelunasan sisa DP 50%'
+                                      : 'Pembayaran tagihan sewa'
+                                  );
+                                }}
+                                className="min-h-[38px] px-3.5 py-1.5 rounded bg-amber text-pine font-extrabold text-xs hover:opacity-95"
+                              >
+                                Input Sisa Pembayaran DP
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => handleMarkInvoicePaid(inv, summary.sisa_tagihan)}
+                                className="min-h-[38px] px-3.5 py-1.5 rounded bg-brandgreen text-offwhite font-bold text-xs hover:opacity-95"
+                              >
+                                Tandai Lunas
+                              </button>
+                            </div>
+                          </div>
+                        )}
+
                         {isAdmin && (
-                          <>
-                            {summary.sisa_tagihan > 0 && (
-                              <>
-                                <button
-                                  type="button"
-                                  onClick={() => {
-                                    setPaymentModalInvoice(inv);
-                                    setPayNominal(summary.sisa_tagihan);
-                                    setPayCatatan('Pembayaran tagihan sewa');
-                                  }}
-                                  className="min-h-[38px] px-3 py-1.5 rounded bg-amber text-pine font-extrabold text-xs"
-                                >
-                                  Catat pembayaran
-                                </button>
-                                <button
-                                  type="button"
-                                  onClick={() => handleMarkInvoicePaid(inv, summary.sisa_tagihan)}
-                                  className="min-h-[38px] px-3 py-1.5 rounded bg-brandgreen text-offwhite font-bold text-xs"
-                                >
-                                  Tandai Lunas
-                                </button>
-                              </>
-                            )}
-                            <button
-                              type="button"
-                              onClick={() => {
-                                setReviseModalInvoice(inv);
-                                setRevBiayaAntar(inv.biaya_antar);
-                                setRevDiskon(inv.diskon);
-                                setRevDenda(inv.denda);
-                                setRevBiayaKerusakan(inv.biaya_kerusakan);
-                                setRevAlasan('');
-                              }}
-                              className="min-h-[38px] px-3 py-1.5 rounded border border-pine/30 dark:border-offwhite/30 font-semibold text-xs"
-                            >
-                              Revisi invoice
-                            </button>
-                          </>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setReviseModalInvoice(inv);
+                              setRevBiayaAntar(inv.biaya_antar);
+                              setRevDiskon(inv.diskon);
+                              setRevDenda(inv.denda);
+                              setRevBiayaKerusakan(inv.biaya_kerusakan);
+                              setRevAlasan('');
+                            }}
+                            className="min-h-[38px] px-3 py-1.5 rounded border border-pine/30 dark:border-offwhite/30 font-semibold text-xs"
+                          >
+                            Revisi invoice
+                          </button>
                         )}
                       </div>
                     </div>
@@ -1687,7 +1703,8 @@ export function AdminOrderDetailPage() {
                   onChange={(e) => setPayMetode(e.target.value as any)}
                   className="w-full min-h-[40px] px-3 py-1.5 rounded bg-white dark:bg-pine-surface border border-pine/30 text-sm font-semibold"
                 >
-                  <option value="TUNAI">Tunai</option>
+                  <option value="TUNAI">Tunai (di Basecamp)</option>
+                  <option value="QRIS">QRIS</option>
                   <option value="TRANSFER">Transfer Bank</option>
                 </select>
               </div>

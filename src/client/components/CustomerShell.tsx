@@ -368,6 +368,7 @@ const checkoutFormSchema = z
         message: 'Masukkan nomor WhatsApp aktif minimal 9 digit angka.',
       }),
     metode_penerimaan: z.enum(['AMBIL_DI_TOKO', 'ANTAR_KE_LOKASI']),
+    opsi_pembayaran: z.enum(['LUNAS', 'DP']),
     alamat_pengantaran: z.string().trim().optional().default(''),
     bukti_pembayaran: z
       .string()
@@ -569,6 +570,7 @@ export function CustomerShell({ children }: { children: React.ReactNode }) {
       nama: '',
       whatsapp: '',
       metode_penerimaan: 'AMBIL_DI_TOKO',
+      opsi_pembayaran: 'LUNAS',
       alamat_pengantaran: '',
       bukti_pembayaran: '',
       catatan: '',
@@ -576,8 +578,22 @@ export function CustomerShell({ children }: { children: React.ReactNode }) {
   });
 
   const checkoutMetodePenerimaan = watch('metode_penerimaan');
+  const checkoutOpsiPembayaran = watch('opsi_pembayaran');
   const buktiPembayaranPreview = watch('bukti_pembayaran');
-  const qrisPayload = useMemo(() => buildQrisPayload(totalBayarSaatAmbil), [totalBayarSaatAmbil]);
+  const dpNominal50 = useMemo(
+    () =>
+      totalBayarSaatAmbil > 0
+        ? Math.max(1000, Math.round((totalBayarSaatAmbil * 0.5) / 1000) * 1000)
+        : 0,
+    [totalBayarSaatAmbil]
+  );
+  const nominalBayarSekarang =
+    checkoutOpsiPembayaran === 'DP' ? dpNominal50 : totalBayarSaatAmbil;
+  const sisaPelunasanDp = Math.max(0, totalBayarSaatAmbil - nominalBayarSekarang);
+  const qrisPayload = useMemo(
+    () => buildQrisPayload(nominalBayarSekarang),
+    [nominalBayarSekarang]
+  );
 
   const handleOpenTermsModal = () => {
     setCartValidationError(null);
@@ -654,6 +670,11 @@ export function CustomerShell({ children }: { children: React.ReactNode }) {
           : 'Ambil di Toko (Basecamp)'
       }`,
       inv ? `Total Biaya Sewa: *${formatRupiah(inv.total)}*` : '',
+      orderObj.opsi_pembayaran === 'DP' && inv
+        ? `Pembayaran: *DP 50% (${formatRupiah(inv.total_dibayar)})* · Sisa Pelunasan: *${formatRupiah(inv.sisa_tagihan)}*`
+        : inv
+          ? `Pembayaran: *Lunas 100% (${formatRupiah(inv.total_dibayar)})*`
+          : '',
       itemsSummary ? `\nRincian Alat:\n${itemsSummary}` : '',
       invoiceUrl ? `\nLink Invoice Online:\n${invoiceUrl}` : '',
       '',
@@ -685,7 +706,7 @@ export function CustomerShell({ children }: { children: React.ReactNode }) {
           metode_penerimaan: values.metode_penerimaan,
           alamat_pengantaran: cleanedAlamat,
           jenis_jaminan: jenisJaminan,
-          opsi_pembayaran: 'QRIS',
+          opsi_pembayaran: values.opsi_pembayaran,
           bukti_pembayaran: values.bukti_pembayaran,
           setuju_sk: true,
           catatan: values.catatan || '',
@@ -2042,13 +2063,58 @@ export function CustomerShell({ children }: { children: React.ReactNode }) {
                 )}
               </div>
 
-              {/* Satu-satunya Metode Pembayaran: QRIS dengan QR Code Scannable */}
+              {/* Pilihan Skema Pembayaran (Lunas 100% atau DP 50%) & QRIS */}
               <div className="p-3.5 rounded bg-offwhite-card dark:bg-pine-surface border border-pine/25 dark:border-offwhite/25 space-y-3">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span className="text-xs font-bold uppercase">Metode pembayaran *</span>
+                  <span className="text-xs font-bold uppercase">Pilihan pembayaran (QRIS) *</span>
                   <span className="px-2.5 py-0.5 rounded bg-amber text-pine text-[11px] font-extrabold uppercase tracking-wider">
-                    QRIS
+                    {checkoutOpsiPembayaran === 'DP' ? 'DP 50%' : 'LUNAS 100%'}
                   </span>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                  <label
+                    className={`flex items-start gap-2.5 p-2.5 rounded border cursor-pointer transition-colors ${
+                      checkoutOpsiPembayaran === 'LUNAS'
+                        ? 'bg-amber/15 border-amber'
+                        : 'bg-offwhite dark:bg-pine-dark border-pine/25 dark:border-offwhite/20'
+                    }`}
+                  >
+                    <input
+                      type="radio"
+                      value="LUNAS"
+                      {...register('opsi_pembayaran')}
+                      className="w-4 h-4 mt-0.5 accent-amber shrink-0"
+                    />
+                    <span className="min-w-0">
+                      <strong className="block text-xs sm:text-sm">Bayar Lunas 100%</strong>
+                      <span className="block text-[11px] text-pine/75 dark:text-offwhite/75 tabular-nums">
+                        Bayar {formatRupiah(totalBayarSaatAmbil)} (sisa Rp 0)
+                      </span>
+                    </span>
+                  </label>
+
+                  <label
+                    className={`flex items-start gap-2.5 p-2.5 rounded border cursor-pointer transition-colors ${
+                      checkoutOpsiPembayaran === 'DP'
+                        ? 'bg-amber/15 border-amber'
+                        : 'bg-offwhite dark:bg-pine-dark border-pine/25 dark:border-offwhite/20'
+                    }`}
+                  >
+                    <input
+                      type="radio"
+                      value="DP"
+                      {...register('opsi_pembayaran')}
+                      className="w-4 h-4 mt-0.5 accent-amber shrink-0"
+                    />
+                    <span className="min-w-0">
+                      <strong className="block text-xs sm:text-sm">Bayar DP 50%</strong>
+                      <span className="block text-[11px] text-pine/75 dark:text-offwhite/75 tabular-nums">
+                        Bayar {formatRupiah(dpNominal50)} · Sisa{' '}
+                        {formatRupiah(Math.max(0, totalBayarSaatAmbil - dpNominal50))} saat ambil
+                      </span>
+                    </span>
+                  </label>
                 </div>
 
                 <div className="bg-white text-pine p-4 rounded-lg border-2 border-pine/20 max-w-xs mx-auto text-center shadow-sm space-y-2">
@@ -2081,11 +2147,18 @@ export function CustomerShell({ children }: { children: React.ReactNode }) {
 
                   <div className="pt-1.5 border-t border-pine/15">
                     <span className="block text-[11px] text-pine/75 uppercase font-bold">
-                      Total pembayaran QRIS
+                      {checkoutOpsiPembayaran === 'DP'
+                        ? 'Nominal DP 50% (Bayar Sekarang)'
+                        : 'Total pembayaran QRIS (Lunas)'}
                     </span>
                     <strong className="font-heading font-extrabold text-2xl text-pine tabular-nums">
-                      {formatRupiah(totalBayarSaatAmbil)}
+                      {formatRupiah(nominalBayarSekarang)}
                     </strong>
+                    {checkoutOpsiPembayaran === 'DP' && sisaPelunasanDp > 0 && (
+                      <span className="block text-[11px] font-semibold text-brandred mt-0.5 tabular-nums">
+                        Sisa pelunasan saat ambil alat: {formatRupiah(sisaPelunasanDp)}
+                      </span>
+                    )}
                   </div>
                 </div>
 
