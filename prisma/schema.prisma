@@ -1,0 +1,407 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+model Item {
+  id               Int         @id @default(autoincrement())
+  nama             String
+  kategori         String
+  harga_per_hari   Int
+  harga_hari_2     Int?
+  harga_hari_3_dst Int?
+  stok_total       Int
+  kondisi          String      @default("Baik")
+  deskripsi        String
+  foto_url         String      @default("")
+  aktif            Boolean     @default(true)
+  order_items      OrderItem[]
+  returns          Return[]
+
+  @@map("items")
+}
+
+model Customer {
+  id               Int      @id @default(autoincrement())
+  nama             String
+  whatsapp         String
+  catatan_internal String   @default("")
+  dibuat_pada      DateTime @default(now())
+  orders           Order[]
+
+  @@map("customers")
+}
+
+model Order {
+  id                Int         @id @default(autoincrement())
+  kode              String      @unique
+  customer_id       Int
+  tanggal_ambil     String
+  tanggal_kembali   String
+  durasi_hari       Int
+  subtotal          Int
+  deposit           Int
+  status            String      @default("MENUNGGU_KONFIRMASI")
+  alasan_penolakan  String?
+  metode_penerimaan  String      @default("AMBIL_DI_TOKO")
+  alamat_pengantaran String?
+  jenis_jaminan      String      @default("KTP Asli")
+  opsi_pembayaran    String      @default("QRIS")
+  bukti_pembayaran   String      @default("")
+  setuju_sk          Boolean     @default(false)
+  setuju_sk_pada     DateTime?
+  catatan            String?
+  direspons_oleh    Int?
+  direspons_pada    DateTime?
+  dibuat_pada       DateTime    @default(now())
+
+  customer          Customer    @relation(fields: [customer_id], references: [id])
+  responder         User?       @relation("OrderResponder", fields: [direspons_oleh], references: [id])
+  order_items       OrderItem[]
+  order_logs        OrderLog[]
+  invoices          Invoice[]
+  returns           Return[]
+
+  @@map("orders")
+}
+
+model OrderItem {
+  id           Int   @id @default(autoincrement())
+  order_id     Int
+  item_id      Int
+  qty          Int
+  harga_satuan Int
+
+  order        Order @relation(fields: [order_id], references: [id], onDelete: Cascade)
+  item         Item  @relation(fields: [item_id], references: [id])
+
+  @@map("order_items")
+}
+
+model OrderLog {
+  id          Int      @id @default(autoincrement())
+  order_id    Int
+  user_id     Int?
+  aksi        String
+  dari_status String?
+  ke_status   String?
+  catatan     String?
+  waktu       DateTime @default(now())
+
+  order       Order    @relation(fields: [order_id], references: [id], onDelete: Cascade)
+  user        User?    @relation(fields: [user_id], references: [id])
+
+  @@map("order_logs")
+}
+
+model Invoice {
+  id                      Int           @id @default(autoincrement())
+  nomor                   String        @unique
+  order_id                Int
+  token_publik            String        @unique
+  tanggal_terbit          String
+  jatuh_tempo             String
+  subtotal                Int
+  biaya_antar             Int           @default(0)
+  diskon                  Int           @default(0)
+  deposit                 Int           @default(0)
+  denda                   Int           @default(0)
+  biaya_kerusakan         Int           @default(0)
+  total                   Int
+  status_pembayaran       String        @default("BELUM_DIBAYAR")
+  status_deposit          String        @default("DITAHAN")
+  potongan_deposit        Int           @default(0)
+  alasan_potongan_deposit String?
+  jenis                   String        @default("UTAMA")
+  revisi_ke               Int           @default(0)
+  catatan_revisi          String?
+  dibuat_oleh             Int?
+  dibuat_pada             DateTime      @default(now())
+
+  order                   Order         @relation(fields: [order_id], references: [id], onDelete: Cascade)
+  creator                 User?         @relation("InvoiceCreator", fields: [dibuat_oleh], references: [id])
+  invoice_items           InvoiceItem[]
+  payments                Payment[]
+
+  @@map("invoices")
+}
+
+model InvoiceItem {
+  id           Int     @id @default(autoincrement())
+  invoice_id   Int
+  deskripsi    String
+  qty          Int
+  harga_satuan Int
+  jumlah_hari  Int
+  jumlah       Int
+
+  invoice      Invoice @relation(fields: [invoice_id], references: [id], onDelete: Cascade)
+
+  @@map("invoice_items")
+}
+
+model Payment {
+  id           Int      @id @default(autoincrement())
+  invoice_id   Int
+  tanggal      String
+  nominal      Int
+  metode       String
+  bukti_bayar  String   @default("")
+  catatan      String?
+  dicatat_oleh Int?
+  dibuat_pada  DateTime @default(now())
+
+  invoice      Invoice  @relation(fields: [invoice_id], references: [id], onDelete: Cascade)
+  recorder     User?    @relation("PaymentRecorder", fields: [dicatat_oleh], references: [id])
+
+  @@map("payments")
+}
+
+model Return {
+  id                     Int      @id @default(autoincrement())
+  order_id               Int
+  item_id                Int
+  qty                    Int
+  tanggal_kembali_aktual String
+  kondisi                String
+  catatan                String?
+  denda                  Int      @default(0)
+  biaya_kerusakan        Int      @default(0)
+  dibuat_pada            DateTime @default(now())
+
+  order                  Order    @relation(fields: [order_id], references: [id], onDelete: Cascade)
+  item                   Item     @relation(fields: [item_id], references: [id])
+
+  @@map("returns")
+}
+
+model User {
+  id                Int        @id @default(autoincrement())
+  nama              String
+  email             String     @unique
+  password_hash     String
+  role              String     @default("petugas")
+  akses_halaman     String     @default("")
+  no_hp             String     @default("")
+  aktif             Boolean    @default(true)
+  dibuat_pada       DateTime   @default(now())
+
+  responded_orders  Order[]    @relation("OrderResponder")
+  order_logs        OrderLog[]
+  created_invoices  Invoice[]  @relation("InvoiceCreator")
+  recorded_payments Payment[]  @relation("PaymentRecorder")
+
+  // Relasi Marketplace (Jual Beli Barang)
+  mp_addresses      MpAddress[]
+  mp_products       MpProduct[]  @relation("MpProductSeller")
+  mp_cart_items     MpCartItem[]
+  mp_bought_orders  MpOrder[]    @relation("MpOrderBuyer")
+  mp_sold_orders    MpOrder[]    @relation("MpOrderSeller")
+  mp_reviews        MpReview[]
+  mp_favorites      MpFavorite[]
+
+  @@map("users")
+}
+
+model Setting {
+  kunci String @id
+  nilai String
+
+  @@map("settings")
+}
+
+model Category {
+  id          Int      @id @default(autoincrement())
+  nama        String   @unique
+  urutan      Int      @default(0)
+  dibuat_pada DateTime @default(now())
+
+  @@map("categories")
+}
+
+// ============================================================================
+// MARKETPLACE (FITUR JUAL BELI BARANG)
+// ============================================================================
+
+model MpCategory {
+  id       Int         @id @default(autoincrement())
+  nama     String      @unique
+  slug     String      @unique
+  products MpProduct[]
+
+  @@map("mp_categories")
+}
+
+model MpAddress {
+  id         Int     @id @default(autoincrement())
+  user_id    Int
+  penerima   String
+  no_hp      String
+  alamat     String
+  kota       String
+  provinsi   String
+  kode_pos   String
+  is_default Boolean @default(false)
+
+  user       User    @relation(fields: [user_id], references: [id], onDelete: Cascade)
+
+  @@index([user_id])
+  @@map("mp_addresses")
+}
+
+model MpProduct {
+  id          Int              @id @default(autoincrement())
+  seller_id   Int
+  category_id Int
+  nama        String
+  slug        String           @unique
+  deskripsi   String
+  harga       Int
+  stok        Int              @default(0)
+  kondisi     String           @default("BARU") // BARU | BEKAS
+  lokasi      String
+  status      String           @default("AKTIF") // AKTIF | NONAKTIF | HABIS
+  terjual     Int              @default(0)
+  deleted_at  DateTime?
+  created_at  DateTime         @default(now())
+  updated_at  DateTime         @updatedAt
+
+  seller      User             @relation("MpProductSeller", fields: [seller_id], references: [id])
+  category    MpCategory       @relation(fields: [category_id], references: [id])
+  images      MpProductImage[]
+  cart_items  MpCartItem[]
+  order_items MpOrderItem[]
+  reviews     MpReview[]
+  favorites   MpFavorite[]
+
+  @@index([nama])
+  @@index([category_id])
+  @@index([harga])
+  @@index([seller_id])
+  @@index([status])
+  @@index([kondisi])
+  @@index([lokasi])
+  @@map("mp_products")
+}
+
+model MpProductImage {
+  id         Int       @id @default(autoincrement())
+  product_id Int
+  url        String
+  urutan     Int       @default(0)
+
+  product    MpProduct @relation(fields: [product_id], references: [id], onDelete: Cascade)
+
+  @@index([product_id])
+  @@map("mp_product_images")
+}
+
+model MpCartItem {
+  id         Int       @id @default(autoincrement())
+  user_id    Int
+  product_id Int
+  qty        Int       @default(1)
+
+  user       User      @relation(fields: [user_id], references: [id], onDelete: Cascade)
+  product    MpProduct @relation(fields: [product_id], references: [id], onDelete: Cascade)
+
+  @@unique([user_id, product_id])
+  @@index([user_id])
+  @@map("mp_cart_items")
+}
+
+model MpOrder {
+  id              Int           @id @default(autoincrement())
+  kode_order      String        @unique
+  buyer_id        Int
+  seller_id       Int
+  alamat_snapshot String
+  kurir           String
+  ongkir          Int
+  subtotal        Int
+  total           Int
+  status          String        @default("MENUNGGU_PEMBAYARAN")
+  no_resi         String?
+  payment_status  String        @default("PENDING") // PENDING | PAID | EXPIRED | FAILED
+  expires_at      DateTime
+  created_at      DateTime      @default(now())
+  updated_at      DateTime      @updatedAt
+
+  buyer           User          @relation("MpOrderBuyer", fields: [buyer_id], references: [id])
+  seller          User          @relation("MpOrderSeller", fields: [seller_id], references: [id])
+  items           MpOrderItem[]
+  payment         MpPayment?
+  reviews         MpReview[]
+
+  @@index([buyer_id])
+  @@index([seller_id])
+  @@index([status])
+  @@map("mp_orders")
+}
+
+model MpOrderItem {
+  id             Int       @id @default(autoincrement())
+  order_id       Int
+  product_id     Int
+  nama_snapshot  String
+  harga_snapshot Int
+  qty            Int
+
+  order          MpOrder   @relation(fields: [order_id], references: [id], onDelete: Cascade)
+  product        MpProduct @relation(fields: [product_id], references: [id])
+
+  @@index([order_id])
+  @@map("mp_order_items")
+}
+
+model MpPayment {
+  id           Int       @id @default(autoincrement())
+  order_id     Int       @unique
+  provider     String
+  provider_ref String    @unique
+  status       String    @default("PENDING")
+  raw_payload  String    @default("{}")
+  paid_at      DateTime?
+  created_at   DateTime  @default(now())
+
+  order        MpOrder   @relation(fields: [order_id], references: [id], onDelete: Cascade)
+
+  @@map("mp_payments")
+}
+
+model MpReview {
+  id          Int       @id @default(autoincrement())
+  order_id    Int
+  product_id  Int
+  reviewer_id Int
+  rating      Int
+  komentar    String
+  created_at  DateTime  @default(now())
+
+  order       MpOrder   @relation(fields: [order_id], references: [id], onDelete: Cascade)
+  product     MpProduct @relation(fields: [product_id], references: [id], onDelete: Cascade)
+  reviewer    User      @relation(fields: [reviewer_id], references: [id], onDelete: Cascade)
+
+  @@unique([order_id, product_id, reviewer_id])
+  @@index([product_id])
+  @@map("mp_reviews")
+}
+
+model MpFavorite {
+  id         Int       @id @default(autoincrement())
+  user_id    Int
+  product_id Int
+  created_at DateTime  @default(now())
+
+  user       User      @relation(fields: [user_id], references: [id], onDelete: Cascade)
+  product    MpProduct @relation(fields: [product_id], references: [id], onDelete: Cascade)
+
+  @@unique([user_id, product_id])
+  @@index([user_id])
+  @@map("mp_favorites")
+}

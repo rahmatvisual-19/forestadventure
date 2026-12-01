@@ -1,0 +1,506 @@
+import React, { useEffect, useRef, useState } from 'react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import {
+  Building2,
+  CheckCircle2,
+  MessageSquare,
+  QrCode,
+  Save,
+  SlidersHorizontal,
+} from 'lucide-react';
+import { apiFetch } from '../../lib/api';
+import { estimateDataUrlBytes, formatFileSize, readAndCompressImageFile } from '../../lib/image';
+
+const WA_VARIABLES = [
+  '{nama}',
+  '{kode}',
+  '{tanggal_ambil}',
+  '{tanggal_kembali}',
+  '{total}',
+  '{alasan}',
+  '{link_invoice}',
+];
+
+export function AdminSettingsPage() {
+  const queryClient = useQueryClient();
+  const qrisInputRef = useRef<HTMLInputElement | null>(null);
+  const settingsQuery = useQuery({
+    queryKey: ['admin-settings'],
+    queryFn: () => apiFetch<{ settings: Record<string, string> }>('/api/admin/settings'),
+  });
+
+  const [form, setForm] = useState<Record<string, string>>({});
+  const [saving, setSaving] = useState(false);
+  const [savedNotice, setSavedNotice] = useState(false);
+  const [saveError, setSaveError] = useState<string | null>(null);
+  const [uploadingQris, setUploadingQris] = useState(false);
+
+  useEffect(() => {
+    if (settingsQuery.data?.settings) {
+      setForm(settingsQuery.data.settings);
+    }
+  }, [settingsQuery.data]);
+
+  const handleChange = (key: string, val: string) => {
+    setForm((prev) => ({ ...prev, [key]: val }));
+    if (savedNotice) setSavedNotice(false);
+  };
+
+  const handleQrisUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setUploadingQris(true);
+    setSaveError(null);
+    try {
+      // Kualitas 0.82 agar QRIS tetap tajam & mudah di-scan namun tetap kecil di database
+      const compressed = await readAndCompressImageFile(file, 720, 0.82);
+      handleChange('qris_image_url', compressed);
+    } catch (err: any) {
+      setSaveError(err.message || 'Gagal memproses gambar QRIS.');
+    } finally {
+      setUploadingQris(false);
+      if (qrisInputRef.current) qrisInputRef.current.value = '';
+    }
+  };
+
+  const handleSave = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setSaving(true);
+    setSavedNotice(false);
+    setSaveError(null);
+    try {
+      await apiFetch('/api/admin/settings', {
+        method: 'PUT',
+        body: JSON.stringify(form),
+      });
+      setSavedNotice(true);
+      settingsQuery.refetch();
+      queryClient.invalidateQueries({ queryKey: ['public-settings'] });
+    } catch (err: any) {
+      setSaveError(err.message || 'Gagal menyimpan pengaturan.');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  if (settingsQuery.isLoading) {
+    return (
+      <div className="p-8 rounded-xl bg-offwhite-card dark:bg-[#12261b] border border-pine/15 dark:border-white/10 text-center">
+        <p className="font-heading font-bold uppercase text-xl">Memuat pengaturan sistem...</p>
+      </div>
+    );
+  }
+
+  const inputClass =
+    'w-full min-h-[42px] px-3.5 py-2 rounded-lg bg-white dark:bg-[#0c1b12] border border-pine/20 dark:border-white/10 text-sm focus:outline-none focus:border-pine dark:focus:border-amber';
+  const textareaClass =
+    'w-full px-3.5 py-2.5 rounded-lg bg-white dark:bg-[#0c1b12] border border-pine/20 dark:border-white/10 text-xs sm:text-sm leading-relaxed focus:outline-none focus:border-pine dark:focus:border-amber';
+  const labelClass =
+    'block text-[11px] font-bold uppercase tracking-wider text-pine/70 dark:text-offwhite/65 mb-1.5';
+
+  return (
+    <form onSubmit={handleSave} className="space-y-5">
+      {/* Header */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div>
+          <h1 className="font-heading font-extrabold uppercase text-4xl tracking-tight">
+            Pengaturan usaha &amp; template WhatsApp
+          </h1>
+          <p className="text-xs sm:text-sm text-pine/75 dark:text-offwhite/70 mt-0.5">
+            Konfigurasi kop invoice, rekening pembayaran, persentase deposit/denda, dan pesan
+            WhatsApp otomatis.
+          </p>
+        </div>
+
+        <button
+          type="submit"
+          disabled={saving}
+          className="min-h-[42px] px-5 py-2 rounded-lg bg-pine text-offwhite dark:bg-amber dark:text-pine font-bold text-xs uppercase tracking-wider inline-flex items-center gap-2 self-start sm:self-auto hover:opacity-95 disabled:opacity-50"
+        >
+          <Save className="w-4 h-4" />
+          <span>{saving ? 'Menyimpan...' : 'Simpan pengaturan'}</span>
+        </button>
+      </div>
+
+      {savedNotice && (
+        <div
+          role="status"
+          className="p-3.5 rounded-xl bg-brandgreen/15 text-brandgreen dark:bg-emerald-500/15 dark:text-emerald-300 border border-brandgreen/30 dark:border-emerald-400/30 text-xs sm:text-sm font-bold flex items-center gap-2.5"
+        >
+          <CheckCircle2 className="w-4 h-4 shrink-0" />
+          <span>Seluruh pengaturan usaha dan template pesan berhasil disimpan.</span>
+        </div>
+      )}
+
+      {saveError && (
+        <div
+          role="alert"
+          className="p-3.5 rounded-xl bg-brandred/15 text-brandred dark:bg-red-500/15 dark:text-red-300 border border-brandred/30 dark:border-red-400/30 text-xs sm:text-sm font-bold"
+        >
+          {saveError}
+        </div>
+      )}
+
+      {/* Grid 2 Kolom untuk Identitas & Aturan Bisnis */}
+      <div className="grid grid-cols-1 xl:grid-cols-2 gap-5 items-start">
+        {/* 1. Identitas Usaha & Kop Invoice */}
+        <section className="p-5 rounded-xl bg-offwhite-card dark:bg-[#12261b] border border-pine/15 dark:border-white/10 space-y-4">
+          <div className="flex items-center gap-2.5 pb-3 border-b border-pine/10 dark:border-white/10">
+            <span className="w-8 h-8 rounded-lg bg-amber/20 text-pine dark:text-amber flex items-center justify-center shrink-0">
+              <Building2 className="w-4 h-4" />
+            </span>
+            <div>
+              <h2 className="font-heading font-bold uppercase text-2xl leading-none">
+                Identitas usaha &amp; kop invoice
+              </h2>
+              <p className="text-xs text-pine/65 dark:text-offwhite/60 mt-1">
+                Ditampilkan pada header dokumen invoice pelanggan dan halaman publik.
+              </p>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+            <div>
+              <label htmlFor="set-nama-usaha" className={labelClass}>
+                Nama usaha
+              </label>
+              <input
+                id="set-nama-usaha"
+                type="text"
+                value={form.nama_usaha || ''}
+                onChange={(e) => handleChange('nama_usaha', e.target.value)}
+                className={inputClass}
+              />
+            </div>
+            <div>
+              <label htmlFor="set-logo-teks" className={labelClass}>
+                Teks logo kop invoice
+              </label>
+              <input
+                id="set-logo-teks"
+                type="text"
+                value={form.logo_teks || ''}
+                onChange={(e) => handleChange('logo_teks', e.target.value)}
+                className={`${inputClass} font-bold`}
+              />
+            </div>
+            <div>
+              <label htmlFor="set-kontak-wa" className={labelClass}>
+                Nomor WhatsApp toko
+              </label>
+              <input
+                id="set-kontak-wa"
+                type="text"
+                value={form.kontak_wa || ''}
+                onChange={(e) => handleChange('kontak_wa', e.target.value)}
+                className={`${inputClass} tabular-nums`}
+              />
+            </div>
+            <div>
+              <label htmlFor="set-email-usaha" className={labelClass}>
+                Email usaha
+              </label>
+              <input
+                id="set-email-usaha"
+                type="email"
+                value={form.email_usaha || ''}
+                onChange={(e) => handleChange('email_usaha', e.target.value)}
+                className={inputClass}
+              />
+            </div>
+          </div>
+
+          <div>
+            <label htmlFor="set-alamat-usaha" className={labelClass}>
+              Alamat lengkap basecamp
+            </label>
+            <input
+              id="set-alamat-usaha"
+              type="text"
+              value={form.alamat_usaha || ''}
+              onChange={(e) => handleChange('alamat_usaha', e.target.value)}
+              className={inputClass}
+            />
+          </div>
+        </section>
+
+        {/* 2. Aturan Biaya, Rekening, & Syarat Sewa */}
+        <section className="p-5 rounded-xl bg-offwhite-card dark:bg-[#12261b] border border-pine/15 dark:border-white/10 space-y-4">
+          <div className="flex items-center gap-2.5 pb-3 border-b border-pine/10 dark:border-white/10">
+            <span className="w-8 h-8 rounded-lg bg-amber/20 text-pine dark:text-amber flex items-center justify-center shrink-0">
+              <SlidersHorizontal className="w-4 h-4" />
+            </span>
+            <div>
+              <h2 className="font-heading font-bold uppercase text-2xl leading-none">
+                Aturan biaya, rekening, &amp; syarat sewa
+              </h2>
+              <p className="text-xs text-pine/65 dark:text-offwhite/60 mt-1">
+                Persentase deposit/denda otomatis, kode dokumen, dan syarat penyewaan.
+              </p>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+            <div>
+              <label htmlFor="set-deposit" className={labelClass}>
+                Deposit (%)
+              </label>
+              <input
+                id="set-deposit"
+                type="number"
+                min={0}
+                max={100}
+                value={form.persentase_deposit || '20'}
+                onChange={(e) => handleChange('persentase_deposit', e.target.value)}
+                className={`${inputClass} font-bold tabular-nums`}
+              />
+            </div>
+            <div>
+              <label htmlFor="set-denda" className={labelClass}>
+                Denda / hari (%)
+              </label>
+              <input
+                id="set-denda"
+                type="number"
+                min={0}
+                max={200}
+                value={form.persentase_denda || '50'}
+                onChange={(e) => handleChange('persentase_denda', e.target.value)}
+                className={`${inputClass} font-bold tabular-nums`}
+              />
+            </div>
+            <div>
+              <label htmlFor="set-prefix-pesanan" className={labelClass}>
+                Prefix pesanan
+              </label>
+              <input
+                id="set-prefix-pesanan"
+                type="text"
+                value={form.prefix_pesanan || 'ATC'}
+                onChange={(e) => handleChange('prefix_pesanan', e.target.value.toUpperCase())}
+                className={`${inputClass} font-bold uppercase`}
+              />
+            </div>
+            <div>
+              <label htmlFor="set-prefix-invoice" className={labelClass}>
+                Prefix invoice
+              </label>
+              <input
+                id="set-prefix-invoice"
+                type="text"
+                value={form.prefix_invoice || 'INV'}
+                onChange={(e) => handleChange('prefix_invoice', e.target.value.toUpperCase())}
+                className={`${inputClass} font-bold uppercase`}
+              />
+            </div>
+          </div>
+
+          <div>
+            <label htmlFor="set-info-rekening" className={labelClass}>
+              Informasi rekening &amp; cara bayar (tampil di invoice)
+            </label>
+            <input
+              id="set-info-rekening"
+              type="text"
+              value={form.info_rekening || ''}
+              onChange={(e) => handleChange('info_rekening', e.target.value)}
+              className={inputClass}
+            />
+          </div>
+
+          {/* Upload Gambar QRIS Pembayaran */}
+          <div className="p-3.5 rounded-lg bg-white/60 dark:bg-[#0c1b12] border border-pine/20 dark:border-white/10 space-y-3">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-[11px] font-bold uppercase tracking-wider text-pine/80 dark:text-amber flex items-center gap-1.5">
+                <QrCode className="w-4 h-4" />
+                Gambar QRIS Pembayaran (Tampil saat Checkout)
+              </span>
+              {form.qris_image_url && (
+                <button
+                  type="button"
+                  onClick={() => handleChange('qris_image_url', '')}
+                  className="px-2.5 py-1 rounded border border-brandred/50 text-brandred dark:text-red-300 text-[11px] font-bold hover:bg-brandred/10"
+                >
+                  Hapus QRIS
+                </button>
+              )}
+            </div>
+
+            <div className="flex flex-col sm:flex-row items-start gap-3.5">
+              <div className="w-28 h-28 rounded-lg border border-pine/20 dark:border-white/15 bg-white flex items-center justify-center overflow-hidden shrink-0">
+                {form.qris_image_url ? (
+                  <img
+                    src={form.qris_image_url}
+                    alt="Pratinjau QRIS Pembayaran"
+                    className="w-full h-full object-contain p-1"
+                  />
+                ) : (
+                  <div className="text-center text-pine/40 p-2">
+                    <QrCode className="w-8 h-8 mx-auto" />
+                    <span className="text-[10px] font-bold block mt-1">Default QR</span>
+                  </div>
+                )}
+              </div>
+
+              <div className="flex-1 min-w-0 w-full space-y-2">
+                <input
+                  ref={qrisInputRef}
+                  id="set-qris-file"
+                  type="file"
+                  accept="image/*"
+                  onChange={handleQrisUpload}
+                  className="w-full text-xs file:mr-3 file:py-1.5 file:px-3 file:rounded file:border-0 file:text-xs file:font-bold file:bg-pine file:text-offwhite dark:file:bg-amber dark:file:text-pine hover:file:opacity-90 cursor-pointer p-1.5 rounded bg-white dark:bg-[#12261b] border border-pine/25 dark:border-white/15"
+                />
+                {uploadingQris && (
+                  <p className="text-[11px] font-semibold text-amber">Mengompresi gambar QRIS...</p>
+                )}
+                {form.qris_image_url && form.qris_image_url.startsWith('data:') && (
+                  <p className="text-[11px] font-semibold text-emerald-700 dark:text-emerald-300 tabular-nums">
+                    QRIS siap disimpan ({formatFileSize(estimateDataUrlBytes(form.qris_image_url))}) · Klik "Simpan pengaturan" di kanan atas.
+                  </p>
+                )}
+                <div>
+                  <label htmlFor="set-qris-nmid" className={labelClass}>
+                    NMID / Keterangan Merchant QRIS (opsional)
+                  </label>
+                  <input
+                    id="set-qris-nmid"
+                    type="text"
+                    value={form.qris_nmid || ''}
+                    onChange={(e) => handleChange('qris_nmid', e.target.value)}
+                    placeholder="Contoh: NMID: ID1026000048291"
+                    className={inputClass}
+                  />
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div>
+            <label htmlFor="set-syarat-sewa" className={labelClass}>
+              Syarat &amp; ketentuan sewa (tampil di modal S&amp;K &amp; invoice)
+            </label>
+            <textarea
+              id="set-syarat-sewa"
+              rows={4}
+              value={form.syarat_sewa || ''}
+              onChange={(e) => handleChange('syarat_sewa', e.target.value)}
+              className={textareaClass}
+            />
+          </div>
+        </section>
+      </div>
+
+      {/* 3. Template Pesan WhatsApp */}
+      <section className="p-5 rounded-xl bg-offwhite-card dark:bg-[#12261b] border border-pine/15 dark:border-white/10 space-y-4">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-pine/10 dark:border-white/10">
+          <div className="flex items-center gap-2.5">
+            <span className="w-8 h-8 rounded-lg bg-amber/20 text-pine dark:text-amber flex items-center justify-center shrink-0">
+              <MessageSquare className="w-4 h-4" />
+            </span>
+            <div>
+              <h2 className="font-heading font-bold uppercase text-2xl leading-none">
+                Template pesan WhatsApp
+              </h2>
+              <p className="text-xs text-pine/65 dark:text-offwhite/60 mt-1">
+                Digunakan saat menekan tombol "Balas via WhatsApp" pada halaman detail pesanan.
+              </p>
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-1.5">
+            <span className="text-[11px] font-bold uppercase text-pine/65 dark:text-offwhite/60 mr-1">
+              Variabel:
+            </span>
+            {WA_VARIABLES.map((v) => (
+              <code
+                key={v}
+                className="px-2 py-0.5 rounded-md bg-pine/10 dark:bg-white/[0.07] border border-pine/15 dark:border-white/10 text-[11px] font-bold text-pine dark:text-amber"
+              >
+                {v}
+              </code>
+            ))}
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+          <div>
+            <label htmlFor="set-wa-confirm" className={labelClass}>
+              Template pesanan dikonfirmasi
+            </label>
+            <textarea
+              id="set-wa-confirm"
+              rows={3}
+              value={form.wa_template_dikonfirmasi || ''}
+              onChange={(e) => handleChange('wa_template_dikonfirmasi', e.target.value)}
+              className={textareaClass}
+            />
+          </div>
+
+          <div>
+            <label htmlFor="set-wa-reject" className={labelClass}>
+              Template pesanan ditolak
+            </label>
+            <textarea
+              id="set-wa-reject"
+              rows={3}
+              value={form.wa_template_ditolak || ''}
+              onChange={(e) => handleChange('wa_template_ditolak', e.target.value)}
+              className={textareaClass}
+            />
+          </div>
+
+          <div>
+            <label htmlFor="set-wa-pickup" className={labelClass}>
+              Template pengingat pengambilan (H-1)
+            </label>
+            <textarea
+              id="set-wa-pickup"
+              rows={3}
+              value={form.wa_template_pengingat_ambil || ''}
+              onChange={(e) => handleChange('wa_template_pengingat_ambil', e.target.value)}
+              className={textareaClass}
+            />
+          </div>
+
+          <div>
+            <label htmlFor="set-wa-return" className={labelClass}>
+              Template pengingat pengembalian
+            </label>
+            <textarea
+              id="set-wa-return"
+              rows={3}
+              value={form.wa_template_pengingat_kembali || ''}
+              onChange={(e) => handleChange('wa_template_pengingat_kembali', e.target.value)}
+              className={textareaClass}
+            />
+          </div>
+
+          <div className="lg:col-span-2">
+            <label htmlFor="set-wa-invoice" className={labelClass}>
+              Template pengiriman tagihan invoice
+            </label>
+            <textarea
+              id="set-wa-invoice"
+              rows={2}
+              value={form.wa_template_invoice || ''}
+              onChange={(e) => handleChange('wa_template_invoice', e.target.value)}
+              className={textareaClass}
+            />
+          </div>
+        </div>
+
+        <div className="pt-2 flex justify-end">
+          <button
+            type="submit"
+            disabled={saving}
+            className="min-h-[42px] px-5 py-2 rounded-lg bg-pine text-offwhite dark:bg-amber dark:text-pine font-bold text-xs uppercase tracking-wider inline-flex items-center gap-2 hover:opacity-95 disabled:opacity-50"
+          >
+            <Save className="w-4 h-4" />
+            <span>{saving ? 'Menyimpan...' : 'Simpan semua pengaturan'}</span>
+          </button>
+        </div>
+      </section>
+    </form>
+  );
+}
