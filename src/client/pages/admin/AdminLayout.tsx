@@ -107,7 +107,7 @@ export function AdminLayout() {
   }
 
   // Jangan tampilkan dashboard sebelum sesi diverifikasi oleh server
-  if (meQuery.isPending && !meQuery.data?.user) {
+  if (meQuery.isPending) {
     return (
       <div className="min-h-screen flex flex-col items-center justify-center gap-3 bg-pine text-offwhite p-6">
         <div className="w-8 h-8 rounded-full border-4 border-offwhite/20 border-t-amber animate-spin" />
