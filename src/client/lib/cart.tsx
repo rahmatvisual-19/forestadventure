@@ -40,6 +40,7 @@ interface CartContextValue {
   setPersentaseDeposit: (n: number) => void;
   handleTanggalAmbilChange: (newAmbil: string) => void;
   handleTanggalKembaliChange: (newKembali: string) => void;
+  handleDurasiChange: (days: number) => void;
   cart: CartItem[];
   totalCartItems: number;
   subtotalNormal: number;
@@ -161,9 +162,10 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
   }, [metodePenerimaan, alamatPengantaran]);
 
   const handleTanggalAmbilChange = (newAmbil: string) => {
+    const currentDuration = calculateDurationDays(tanggalAmbil, tanggalKembali);
     setTanggalAmbil(newAmbil);
     if (tanggalKembali <= newAmbil) {
-      setTanggalKembali(addDaysToDateString(newAmbil, 1));
+      setTanggalKembali(addDaysToDateString(newAmbil, Math.max(1, currentDuration)));
     }
   };
 
@@ -173,6 +175,11 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
     } else {
       setTanggalKembali(newKembali);
     }
+  };
+
+  const handleDurasiChange = (days: number) => {
+    const clamped = Math.max(1, Math.min(30, Math.floor(days)));
+    setTanggalKembali(addDaysToDateString(tanggalAmbil, clamped));
   };
 
   useEffect(() => {
@@ -406,6 +413,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
         setPersentaseDeposit,
         handleTanggalAmbilChange,
         handleTanggalKembaliChange,
+        handleDurasiChange,
         cart,
         totalCartItems,
         subtotalNormal,

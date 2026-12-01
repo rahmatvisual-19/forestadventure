@@ -143,10 +143,16 @@ export function isDateRangeOverlapping(
 
 /**
  * Mengecek apakah status pesanan mengunci stok.
- * Sesuai aturan bisnis: hanya DIKONFIRMASI dan SEDANG_DISEWA (termasuk yang terlambat) yang mengunci stok.
+ * Pesanan yang sudah dibayar (MENUNGGU_KONFIRMASI), DIKONFIRMASI, SEDANG_DISEWA, dan TERLAMBAT langsung mengunci stok agar tidak bentrok.
+ * Stok otomatis kembali tersedia saat pesanan DIBATALKAN atau SELESAI dikembalikan.
  */
 export function isStockLockingStatus(status: string): boolean {
-  return status === 'DIKONFIRMASI' || status === 'SEDANG_DISEWA' || status === 'TERLAMBAT';
+  return (
+    status === 'MENUNGGU_KONFIRMASI' ||
+    status === 'DIKONFIRMASI' ||
+    status === 'SEDANG_DISEWA' ||
+    status === 'TERLAMBAT'
+  );
 }
 
 /**

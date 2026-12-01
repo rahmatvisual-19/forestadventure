@@ -158,7 +158,7 @@ async function upsertCategoryByName(nama: string) {
 async function getActiveReservations() {
   const activeOrders = await prisma.order.findMany({
     where: {
-      status: { in: ['DIKONFIRMASI', 'SEDANG_DISEWA'] },
+      status: { in: ['MENUNGGU_KONFIRMASI', 'DIKONFIRMASI', 'SEDANG_DISEWA'] },
     },
     include: {
       order_items: true,

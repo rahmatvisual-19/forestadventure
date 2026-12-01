@@ -390,9 +390,12 @@ export function CustomerShell({ children }: { children: React.ReactNode }) {
   const queryClient = useQueryClient();
   const { mode, cycleMode } = useTheme();
   const {
+    today,
     tanggalAmbil,
     tanggalKembali,
     durasiHari,
+    handleTanggalAmbilChange,
+    handleDurasiChange,
     persentaseDeposit,
     cart,
     totalCartItems,
@@ -1089,6 +1092,92 @@ export function CustomerShell({ children }: { children: React.ReactNode }) {
                 </div>
               ) : (
                 <>
+                  {/* Pengaturan Tanggal Ambil & Durasi Hari Langsung di Keranjang */}
+                  <div className="p-3 rounded bg-offwhite-card dark:bg-pine-surface border border-pine/20 dark:border-offwhite/20 space-y-2.5">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-[11px] font-extrabold uppercase tracking-wider text-pine/80 dark:text-amber">
+                        Atur jadwal &amp; lama sewa
+                      </span>
+                      {catalogDrawerQuery.isFetching && (
+                        <span className="text-[10px] font-semibold text-pine/65 dark:text-offwhite/65">
+                          Cek stok...
+                        </span>
+                      )}
+                    </div>
+
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                      <div>
+                        <label
+                          htmlFor="cart-tanggal-ambil"
+                          className="block text-[10px] font-bold uppercase text-pine/70 dark:text-offwhite/70 mb-1"
+                        >
+                          Tanggal ambil
+                        </label>
+                        <input
+                          id="cart-tanggal-ambil"
+                          type="date"
+                          min={today}
+                          value={tanggalAmbil}
+                          onChange={(e) => {
+                            if (e.target.value) handleTanggalAmbilChange(e.target.value);
+                          }}
+                          className="w-full min-h-[38px] px-2.5 py-1.5 rounded bg-offwhite dark:bg-pine-dark border border-pine/25 dark:border-offwhite/25 text-xs font-semibold tabular-nums"
+                        />
+                      </div>
+
+                      <div>
+                        <span className="block text-[10px] font-bold uppercase text-pine/70 dark:text-offwhite/70 mb-1">
+                          Lama sewa (hari)
+                        </span>
+                        <div className="flex items-center gap-1">
+                          <button
+                            type="button"
+                            onClick={() => handleDurasiChange(durasiHari - 1)}
+                            disabled={durasiHari <= 1}
+                            aria-label="Kurangi durasi sewa 1 hari"
+                            className="w-9 h-[38px] rounded border border-pine/30 dark:border-offwhite/30 bg-offwhite dark:bg-pine-dark font-bold text-base flex items-center justify-center disabled:opacity-40 hover:bg-pine/10 dark:hover:bg-offwhite/10"
+                          >
+                            -
+                          </button>
+                          <div className="flex-1 h-[38px] rounded border border-pine/25 dark:border-offwhite/25 bg-offwhite dark:bg-pine-dark flex items-center justify-center text-xs font-extrabold tabular-nums">
+                            {durasiHari} hari
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() => handleDurasiChange(durasiHari + 1)}
+                            disabled={durasiHari >= 30}
+                            aria-label="Tambah durasi sewa 1 hari"
+                            className="w-9 h-[38px] rounded border border-pine/30 dark:border-offwhite/30 bg-offwhite dark:bg-pine-dark font-bold text-base flex items-center justify-center disabled:opacity-40 hover:bg-pine/10 dark:hover:bg-offwhite/10"
+                          >
+                            +
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-pine/10 dark:border-offwhite/10">
+                      <div className="flex flex-wrap items-center gap-1">
+                        {[1, 2, 3, 5, 7].map((d) => (
+                          <button
+                            key={d}
+                            type="button"
+                            onClick={() => handleDurasiChange(d)}
+                            className={`px-2 py-1 rounded text-[11px] font-bold tabular-nums transition-colors ${
+                              durasiHari === d
+                                ? 'bg-amber text-pine'
+                                : 'bg-offwhite dark:bg-pine-dark border border-pine/20 dark:border-offwhite/20 text-pine/80 dark:text-offwhite/80 hover:border-amber'
+                            }`}
+                          >
+                            {d} hr
+                          </button>
+                        ))}
+                      </div>
+                      <span className="text-[11px] text-pine/75 dark:text-offwhite/75 tabular-nums">
+                        Kembali: <strong>{formatTanggalIndo(tanggalKembali)}</strong>
+                      </span>
+                    </div>
+                  </div>
+
                   {cart.map((item) => {
                     const rowTotal = calculateTieredItemRentalCost(item, durasiHari) * item.qty;
                     const rowNormal = item.harga_per_hari * item.qty * durasiHari;
@@ -1120,11 +1209,7 @@ export function CustomerShell({ children }: { children: React.ReactNode }) {
                         <div className="flex items-center justify-between gap-2 pt-1">
                           <div className="min-w-0">
                             <p className="text-xs text-pine/75 dark:text-offwhite/75 tabular-nums">
-                              {formatRupiah(item.harga_per_hari)} x {item.qty} x {durasiHari} hr
                               {formatRupiah(item.harga_per_hari)}/hr x {item.qty} x {durasiHari} hr
-                            </p>
-                            <p className="text-sm font-bold tabular-nums">
-                              {formatRupiah(rowTotal)}
                             </p>
                             <div className="flex flex-wrap items-baseline gap-1.5">
                               <p className="text-sm font-bold tabular-nums">
