@@ -237,11 +237,19 @@ app.get('/api/public/settings', async (_req, res) => {
   try {
     const map = await getSettingsMap();
     res.json({
-      nama_usaha: map.nama_usaha || 'Adventure Time Camp',
+      nama_usaha: map.nama_usaha || 'Forest Adventure',
       alamat_usaha: map.alamat_usaha || '',
       kontak_wa: map.kontak_wa || '',
       email_usaha: map.email_usaha || '',
-      logo_teks: map.logo_teks || 'ADVENTURE TIME CAMP',
+      logo_teks: map.logo_teks || 'FOREST ADVENTURE',
+      logo_image_url: map.logo_image_url || '',
+      tagline_usaha: map.tagline_usaha || '',
+      judul_tab_browser: map.judul_tab_browser || '',
+      subjudul_footer: map.subjudul_footer || '',
+      jam_operasional: map.jam_operasional || '',
+      link_google_maps: map.link_google_maps || '',
+      instagram_url: map.instagram_url || '',
+      kebijakan_privasi: map.kebijakan_privasi || '',
       info_rekening: map.info_rekening || '',
       qris_image_url: map.qris_image_url || '',
       qris_nmid: map.qris_nmid || '',

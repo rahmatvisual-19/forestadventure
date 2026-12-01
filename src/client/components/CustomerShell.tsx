@@ -462,6 +462,14 @@ export function CustomerShell({ children }: { children: React.ReactNode }) {
       apiFetch<{
         nama_usaha: string;
         alamat_usaha?: string;
+        logo_image_url?: string;
+        tagline_usaha?: string;
+        judul_tab_browser?: string;
+        subjudul_footer?: string;
+        jam_operasional?: string;
+        link_google_maps?: string;
+        instagram_url?: string;
+        kebijakan_privasi?: string;
         info_rekening: string;
         qris_image_url?: string;
         qris_nmid?: string;
@@ -470,6 +478,31 @@ export function CustomerShell({ children }: { children: React.ReactNode }) {
       }>('/api/public/settings'),
     staleTime: 60_000,
   });
+
+  const brandName = (publicSettingsQuery.data?.nama_usaha || '').trim() || 'Forest Adventure';
+  const brandLogoUrl =
+    (publicSettingsQuery.data?.logo_image_url || '').trim() || '/logo-forest-adventure.png';
+  const brandTagline =
+    (publicSettingsQuery.data?.tagline_usaha || '').trim() || 'Est. 2021 · Outdoor Gear';
+  const footerSubtitle =
+    (publicSettingsQuery.data?.subjudul_footer || '').trim() || 'Sewa & Jual Beli Alat Camping';
+  const browserTabTitle =
+    (publicSettingsQuery.data?.judul_tab_browser || '').trim() ||
+    `${brandName} | Sewa & Jual Beli Alat Camping`;
+
+  // Sinkronkan judul tab browser & favicon dengan pengaturan admin
+  useEffect(() => {
+    if (typeof document === 'undefined') return;
+    document.title = browserTabTitle;
+    const iconLinks = document.querySelectorAll<HTMLLinkElement>(
+      "link[rel='icon'], link[rel='apple-touch-icon']"
+    );
+    iconLinks.forEach((linkEl) => {
+      if (linkEl.getAttribute('href') !== brandLogoUrl) {
+        linkEl.setAttribute('href', brandLogoUrl);
+      }
+    });
+  }, [browserTabTitle, brandLogoUrl]);
 
   // Tutup menu mobile saat pindah route dan dukung scroll ke anchor (#cara-sewa)
   useEffect(() => {
@@ -718,18 +751,18 @@ export function CustomerShell({ children }: { children: React.ReactNode }) {
         <div className="max-w-7xl mx-auto px-3 sm:px-6 h-16 flex items-center justify-between gap-2">
           <Link to="/" className="flex items-center gap-2.5 min-w-0 group">
             <img
-              src="/logo-forest-adventure.png"
-              alt="Logo Forest Adventure"
+              src={brandLogoUrl}
+              alt={`Logo ${brandName}`}
               width={44}
               height={44}
               className="w-10 h-10 sm:w-11 sm:h-11 rounded-full object-cover shrink-0 ring-2 ring-amber/70 bg-offwhite shadow-sm group-hover:scale-105 transition-transform"
             />
             <span className="flex flex-col min-w-0 leading-none">
               <span className="font-heading font-extrabold text-lg sm:text-2xl tracking-tight uppercase text-offwhite truncate">
-                Forest Adventure
+                {brandName}
               </span>
-              <span className="hidden sm:block text-[10px] font-bold tracking-[0.18em] uppercase text-amber/90 mt-0.5">
-                Est. 2021 · Outdoor Gear
+              <span className="hidden sm:block text-[10px] font-bold tracking-[0.18em] uppercase text-amber/90 mt-0.5 truncate">
+                {brandTagline}
               </span>
             </span>
           </Link>
@@ -1138,8 +1171,8 @@ export function CustomerShell({ children }: { children: React.ReactNode }) {
           <div className="md:col-span-5 space-y-2.5">
             <div className="flex items-center gap-2.5">
               <img
-                src="/logo-forest-adventure.png"
-                alt="Logo Forest Adventure"
+                src={brandLogoUrl}
+                alt={`Logo ${brandName}`}
                 width={40}
                 height={40}
                 loading="lazy"
@@ -1147,10 +1180,10 @@ export function CustomerShell({ children }: { children: React.ReactNode }) {
               />
               <div>
                 <p className="font-heading font-extrabold uppercase text-2xl leading-none tracking-wide">
-                  {publicSettingsQuery.data?.nama_usaha || 'Forest Adventure'}
+                  {brandName}
                 </p>
                 <p className="text-[11px] font-bold uppercase tracking-wider text-amber mt-0.5">
-                  Sewa &amp; Jual Beli Alat Camping
+                  {footerSubtitle}
                 </p>
               </div>
             </div>
@@ -1162,7 +1195,9 @@ export function CustomerShell({ children }: { children: React.ReactNode }) {
               </p>
               <p className="flex items-start gap-2">
                 <Clock className="w-4 h-4 text-amber mt-0.5 shrink-0" aria-hidden="true" />
-                <span>Jam Operasional: [JAM_BUKA]</span>
+                <span>
+                  Jam Operasional: {publicSettingsQuery.data?.jam_operasional || '[JAM_BUKA]'}
+                </span>
               </p>
             </div>
           </div>
@@ -1218,8 +1253,46 @@ export function CustomerShell({ children }: { children: React.ReactNode }) {
               ) : (
                 <p>WhatsApp: [NOMOR_WA]</p>
               )}
-              <p>Peta Lokasi: [LINK_GOOGLE_MAPS]</p>
-              <p>Instagram: [INSTAGRAM_RESMI]</p>
+              {publicSettingsQuery.data?.link_google_maps ? (
+                <p>
+                  Peta Lokasi:{' '}
+                  <a
+                    href={
+                      /^https?:\/\//i.test(publicSettingsQuery.data.link_google_maps.trim())
+                        ? publicSettingsQuery.data.link_google_maps.trim()
+                        : `https://${publicSettingsQuery.data.link_google_maps.trim()}`
+                    }
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="text-amber hover:underline font-semibold"
+                  >
+                    Buka di Google Maps
+                  </a>
+                </p>
+              ) : (
+                <p>Peta Lokasi: [LINK_GOOGLE_MAPS]</p>
+              )}
+              {publicSettingsQuery.data?.instagram_url ? (
+                <p>
+                  Instagram:{' '}
+                  <a
+                    href={
+                      /^https?:\/\//i.test(publicSettingsQuery.data.instagram_url.trim())
+                        ? publicSettingsQuery.data.instagram_url.trim()
+                        : `https://instagram.com/${publicSettingsQuery.data.instagram_url
+                            .trim()
+                            .replace(/^@/, '')}`
+                    }
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="text-amber hover:underline font-semibold"
+                  >
+                    {publicSettingsQuery.data.instagram_url.trim()}
+                  </a>
+                </p>
+              ) : (
+                <p>Instagram: [INSTAGRAM_RESMI]</p>
+              )}
             </div>
 
             <div className="pt-2 flex flex-wrap gap-3 text-xs border-t border-offwhite/15">
@@ -1270,21 +1343,27 @@ export function CustomerShell({ children }: { children: React.ReactNode }) {
                 Tutup
               </button>
             </div>
-            <div className="flex-1 overflow-y-auto p-4 sm:p-5 space-y-3 text-xs sm:text-sm leading-relaxed text-pine/90 dark:text-offwhite/90">
-              <p>
-                Data yang Anda kirimkan saat memesan (nama lengkap, nomor WhatsApp, alamat
-                pengantaran, dan bukti pembayaran) hanya digunakan untuk memproses pesanan sewa,
-                menerbitkan invoice, dan menghubungi Anda terkait jadwal pengambilan atau
-                pengembalian alat.
-              </p>
-              <p>
-                Kami tidak membagikan atau menjual data pelanggan kepada pihak ketiga di luar
-                kebutuhan operasional penyewaan Forest Adventure.
-              </p>
-              <p className="text-[var(--text-muted)]">
-                Untuk permintaan penghapusan data pesanan, silakan hubungi admin melalui WhatsApp
-                resmi toko.
-              </p>
+            <div className="flex-1 overflow-y-auto p-4 sm:p-5 space-y-3 text-xs sm:text-sm leading-relaxed text-pine/90 dark:text-offwhite/90 whitespace-pre-line">
+              {publicSettingsQuery.data?.kebijakan_privasi?.trim() ? (
+                <p>{publicSettingsQuery.data.kebijakan_privasi.trim()}</p>
+              ) : (
+                <>
+                  <p>
+                    Data yang Anda kirimkan saat memesan (nama lengkap, nomor WhatsApp, alamat
+                    pengantaran, dan bukti pembayaran) hanya digunakan untuk memproses pesanan sewa,
+                    menerbitkan invoice, dan menghubungi Anda terkait jadwal pengambilan atau
+                    pengembalian alat.
+                  </p>
+                  <p>
+                    Kami tidak membagikan atau menjual data pelanggan kepada pihak ketiga di luar
+                    kebutuhan operasional penyewaan {brandName}.
+                  </p>
+                  <p className="text-[var(--text-muted)]">
+                    Untuk permintaan penghapusan data pesanan, silakan hubungi admin melalui
+                    WhatsApp resmi toko.
+                  </p>
+                </>
+              )}
             </div>
           </div>
         </div>

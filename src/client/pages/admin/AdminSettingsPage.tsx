@@ -46,6 +46,7 @@ export function AdminSettingsPage() {
     'update'
   );
   const qrisInputRef = useRef<HTMLInputElement | null>(null);
+  const logoInputRef = useRef<HTMLInputElement | null>(null);
   const settingsQuery = useQuery({
     queryKey: ['admin-settings'],
     queryFn: () => apiFetch<{ settings: Record<string, string> }>('/api/admin/settings'),
@@ -56,6 +57,7 @@ export function AdminSettingsPage() {
   const [savedNotice, setSavedNotice] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
   const [uploadingQris, setUploadingQris] = useState(false);
+  const [uploadingLogo, setUploadingLogo] = useState(false);
 
   useEffect(() => {
     if (settingsQuery.data?.settings) {
@@ -109,6 +111,22 @@ export function AdminSettingsPage() {
       cara_sewa_steps: JSON.stringify(DEFAULT_HOW_TO_RENT_STEPS),
     }));
     if (savedNotice) setSavedNotice(false);
+  };
+
+  const handleLogoUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setUploadingLogo(true);
+    setSaveError(null);
+    try {
+      const compressed = await readAndCompressImageFile(file, 256, 0.85);
+      handleChange('logo_image_url', compressed);
+    } catch (err: any) {
+      setSaveError(err.message || 'Gagal memproses gambar logo.');
+    } finally {
+      setUploadingLogo(false);
+      if (logoInputRef.current) logoInputRef.current.value = '';
+    }
   };
 
   const handleQrisUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -218,24 +236,105 @@ export function AdminSettingsPage() {
             </span>
             <div>
               <h2 className="font-heading font-bold uppercase text-2xl leading-none">
-                Identitas usaha &amp; kop invoice
+                Identitas usaha, logo, tab browser &amp; footer
               </h2>
               <p className="text-xs text-pine/65 dark:text-offwhite/60 mt-1">
-                Ditampilkan pada header dokumen invoice pelanggan dan halaman publik.
+                Mengatur logo &amp; favicon tab browser, teks navbar, kop invoice, dan informasi footer.
               </p>
+            </div>
+          </div>
+
+          {/* Upload Logo Usaha (Navbar, Footer, & Favicon Tab Browser) */}
+          <div className="p-3.5 rounded-lg bg-white/60 dark:bg-[#0c1b12] border border-pine/20 dark:border-white/10 space-y-2.5">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-[11px] font-bold uppercase tracking-wider text-pine/80 dark:text-amber">
+                Logo Usaha &amp; Ikon Tab Browser (Favicon)
+              </span>
+              {form.logo_image_url && canUpdateSettings && (
+                <button
+                  type="button"
+                  onClick={() => handleChange('logo_image_url', '')}
+                  className="px-2.5 py-1 rounded border border-brandred/50 text-brandred dark:text-red-300 text-[11px] font-bold hover:bg-brandred/10"
+                >
+                  Pakai Logo Default
+                </button>
+              )}
+            </div>
+            <div className="flex flex-col sm:flex-row items-start sm:items-center gap-3.5">
+              <img
+                src={form.logo_image_url || '/logo-forest-adventure.png'}
+                alt="Pratinjau logo usaha"
+                className="w-16 h-16 rounded-full object-cover ring-2 ring-amber/70 bg-offwhite shrink-0"
+              />
+              <div className="flex-1 min-w-0 w-full space-y-1.5">
+                <input
+                  ref={logoInputRef}
+                  id="set-logo-file"
+                  type="file"
+                  accept="image/png,image/jpeg,image/webp"
+                  disabled={!canUpdateSettings || uploadingLogo}
+                  onChange={handleLogoUpload}
+                  className="block w-full text-xs text-pine/80 dark:text-offwhite/80 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-bold file:bg-pine file:text-offwhite dark:file:bg-amber dark:file:text-pine hover:file:opacity-90 disabled:opacity-50"
+                />
+                <p className="text-[11px] text-pine/65 dark:text-offwhite/60">
+                  {uploadingLogo
+                    ? 'Mengompresi gambar logo...'
+                    : 'Format PNG/JPG/WebP (disarankan rasio 1:1). Otomatis tampil di navbar, footer, dan tab browser.'}
+                </p>
+              </div>
             </div>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
             <div>
               <label htmlFor="set-nama-usaha" className={labelClass}>
-                Nama usaha
+                Nama usaha (Navbar, Footer, Invoice)
               </label>
               <input
                 id="set-nama-usaha"
                 type="text"
                 value={form.nama_usaha || ''}
                 onChange={(e) => handleChange('nama_usaha', e.target.value)}
+                placeholder="Forest Adventure"
+                className={inputClass}
+              />
+            </div>
+            <div>
+              <label htmlFor="set-tagline-usaha" className={labelClass}>
+                Tagline di bawah logo (Navbar)
+              </label>
+              <input
+                id="set-tagline-usaha"
+                type="text"
+                value={form.tagline_usaha || ''}
+                onChange={(e) => handleChange('tagline_usaha', e.target.value)}
+                placeholder="Est. 2021 · Outdoor Gear"
+                className={inputClass}
+              />
+            </div>
+            <div>
+              <label htmlFor="set-judul-tab" className={labelClass}>
+                Judul tab browser
+              </label>
+              <input
+                id="set-judul-tab"
+                type="text"
+                value={form.judul_tab_browser || ''}
+                onChange={(e) => handleChange('judul_tab_browser', e.target.value)}
+                placeholder="Forest Adventure | Sewa & Jual Beli Alat Camping"
+                className={inputClass}
+              />
+            </div>
+            <div>
+              <label htmlFor="set-subjudul-footer" className={labelClass}>
+                Subjudul footer
+              </label>
+              <input
+                id="set-subjudul-footer"
+                type="text"
+                value={form.subjudul_footer || ''}
+                onChange={(e) => handleChange('subjudul_footer', e.target.value)}
+                placeholder="Sewa & Jual Beli Alat Camping"
                 className={inputClass}
               />
             </div>
@@ -264,6 +363,19 @@ export function AdminSettingsPage() {
               />
             </div>
             <div>
+              <label htmlFor="set-jam-operasional" className={labelClass}>
+                Jam operasional (Footer)
+              </label>
+              <input
+                id="set-jam-operasional"
+                type="text"
+                value={form.jam_operasional || ''}
+                onChange={(e) => handleChange('jam_operasional', e.target.value)}
+                placeholder="Setiap hari, 08.00 - 21.00 WIB"
+                className={inputClass}
+              />
+            </div>
+            <div>
               <label htmlFor="set-email-usaha" className={labelClass}>
                 Email usaha
               </label>
@@ -272,6 +384,32 @@ export function AdminSettingsPage() {
                 type="email"
                 value={form.email_usaha || ''}
                 onChange={(e) => handleChange('email_usaha', e.target.value)}
+                className={inputClass}
+              />
+            </div>
+            <div>
+              <label htmlFor="set-link-maps" className={labelClass}>
+                Link peta lokasi (Google Maps)
+              </label>
+              <input
+                id="set-link-maps"
+                type="text"
+                value={form.link_google_maps || ''}
+                onChange={(e) => handleChange('link_google_maps', e.target.value)}
+                placeholder="https://maps.app.goo.gl/..."
+                className={inputClass}
+              />
+            </div>
+            <div>
+              <label htmlFor="set-instagram" className={labelClass}>
+                Instagram resmi (@username atau URL)
+              </label>
+              <input
+                id="set-instagram"
+                type="text"
+                value={form.instagram_url || ''}
+                onChange={(e) => handleChange('instagram_url', e.target.value)}
+                placeholder="@forestadventure.id"
                 className={inputClass}
               />
             </div>
@@ -287,6 +425,20 @@ export function AdminSettingsPage() {
               value={form.alamat_usaha || ''}
               onChange={(e) => handleChange('alamat_usaha', e.target.value)}
               className={inputClass}
+            />
+          </div>
+
+          <div>
+            <label htmlFor="set-kebijakan-privasi" className={labelClass}>
+              Teks kebijakan privasi (tampil di modal footer)
+            </label>
+            <textarea
+              id="set-kebijakan-privasi"
+              rows={3}
+              value={form.kebijakan_privasi || ''}
+              onChange={(e) => handleChange('kebijakan_privasi', e.target.value)}
+              placeholder="Kosongkan untuk memakai teks kebijakan privasi standar Forest Adventure..."
+              className={textareaClass}
             />
           </div>
         </section>
