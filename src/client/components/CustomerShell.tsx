@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { Clock, MapPin, MessageCircle, ShoppingBag, ShieldCheck } from 'lucide-react';
 import { useForm } from 'react-hook-form';
@@ -509,18 +509,27 @@ export function CustomerShell({ children }: { children: React.ReactNode }) {
     });
   }, [browserTabTitle, brandLogoUrl]);
 
-  // Tutup menu mobile saat pindah route dan dukung scroll ke anchor (#cara-sewa)
+  const isFirstRouteMountRef = useRef(true);
+
+  // Tutup menu mobile saat pindah route tanpa memicu forced reflow scrollTo pada initial mount
   useEffect(() => {
     setIsMobileMenuOpen(false);
     if (location.hash) {
       const id = location.hash.replace('#', '');
-      setTimeout(() => {
+      const timer = window.setTimeout(() => {
         const el = document.getElementById(id);
         if (el) {
           el.scrollIntoView({ behavior: 'smooth' });
         }
       }, 80);
-    } else {
+      isFirstRouteMountRef.current = false;
+      return () => window.clearTimeout(timer);
+    }
+    if (isFirstRouteMountRef.current) {
+      isFirstRouteMountRef.current = false;
+      return;
+    }
+    if (window.scrollY > 0) {
       window.scrollTo({ top: 0, behavior: 'auto' });
     }
   }, [location.pathname, location.hash]);

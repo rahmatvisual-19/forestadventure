@@ -6,6 +6,7 @@ interface Props {
   kategori: string;
   nama: string;
   className?: string;
+  priority?: boolean;
 }
 
 function isSingleImageSrc(src?: string): boolean {
@@ -23,7 +24,13 @@ export function isUploadedOrExternalImageUrl(fotoUrl?: string): boolean {
   return list.length > 0 && isSingleImageSrc(list[0]);
 }
 
-export function EquipmentIllustration({ fotoUrl, kategori, nama, className = 'w-full h-44' }: Props) {
+export const EquipmentIllustration = React.memo(function EquipmentIllustration({
+  fotoUrl,
+  kategori,
+  nama,
+  className = 'w-full h-44',
+  priority = false,
+}: Props) {
   const images = parseItemImages(fotoUrl);
   const coverSrc = images[0];
 
@@ -33,8 +40,12 @@ export function EquipmentIllustration({ fotoUrl, kategori, nama, className = 'w-
         <img
           src={coverSrc}
           alt={nama}
+          width={640}
+          height={480}
           className="w-full h-full object-cover"
-          loading="lazy"
+          loading={priority ? 'eager' : 'lazy'}
+          decoding={priority ? 'sync' : 'async'}
+          fetchPriority={priority ? 'high' : 'auto'}
         />
         {images.length > 1 && (
           <span className="absolute bottom-2 right-2 px-2 py-0.5 rounded-full bg-black/65 text-white text-[10px] font-bold tabular-nums backdrop-blur-sm">
@@ -230,4 +241,4 @@ export function EquipmentIllustration({ fotoUrl, kategori, nama, className = 'w-
       </span>
     </div>
   );
-}
+});

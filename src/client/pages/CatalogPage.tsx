@@ -313,7 +313,7 @@ export function CatalogPage() {
       </div>
 
       {/* Katalog Grid */}
-      <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-8">
+      <section className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-8">
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2 mb-5 sm:mb-6">
           <p className="text-xs sm:text-sm text-pine/75 dark:text-offwhite/75">
             Menampilkan ketersediaan unit untuk tanggal{' '}
@@ -328,13 +328,10 @@ export function CatalogPage() {
 
         {/* Loading State */}
         {catalogQuery.isLoading && (
-          <div className="p-8 sm:p-12 text-center rounded bg-offwhite-card dark:bg-pine-surface border border-pine/15">
-            <p className="font-heading font-bold uppercase text-xl sm:text-2xl">
-              Memeriksa ketersediaan stok per tanggal...
-            </p>
-            <p className="text-xs sm:text-sm text-pine/70 dark:text-offwhite/70 mt-1">
-              Menghitung selisih stok total dengan jadwal pesanan yang sedang aktif.
-            </p>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 sm:gap-6">
+            {Array.from({ length: 8 }).map((_, idx) => (
+              <SkeletonCard key={idx} />
+            ))}
           </div>
         )}
 
@@ -386,7 +383,7 @@ export function CatalogPage() {
         {/* Product Grid */}
         {!catalogQuery.isLoading && !catalogQuery.isError && filteredItems.length > 0 && (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 sm:gap-6">
-            {filteredItems.map((item) => {
+            {filteredItems.map((item, idx) => {
               const inCartQty = cart.find((c) => c.item_id === item.id)?.qty || 0;
               const isOut = item.stok_tersedia <= 0;
               const isLowStock = item.stok_tersedia > 0 && item.stok_tersedia <= 3;
@@ -402,6 +399,7 @@ export function CatalogPage() {
                       fotoUrl={item.foto_url}
                       kategori={item.kategori}
                       nama={item.nama}
+                      priority={idx < 4}
                       className="w-full h-44 sm:h-48"
                     />
                     <div className="absolute top-3 left-3">
@@ -502,7 +500,7 @@ export function CatalogPage() {
             })}
           </div>
         )}
-      </main>
+      </section>
     </CustomerShell>
   );
 }

@@ -1,9 +1,11 @@
+const IDR_NUMBER_FORMATTER = new Intl.NumberFormat('id-ID');
+
 /**
- * Format integer Rupiah menjadi teks Rp X.XXX.
+ * Format integer Rupiah menjadi teks Rp X.XXX menggunakan singleton Intl.NumberFormat.
  */
 export function formatRupiah(nominal: number): string {
   const n = Math.round(Number(nominal || 0));
-  return `Rp ${n.toLocaleString('id-ID')}`;
+  return `Rp ${IDR_NUMBER_FORMATTER.format(n)}`;
 }
 
 /**

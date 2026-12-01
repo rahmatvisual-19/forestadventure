@@ -190,7 +190,7 @@ export function LandingPage() {
           </div>
         ) : (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6">
-            {previewItems.map((item) => {
+            {previewItems.map((item, idx) => {
               const inCartQty = cart.find((c) => c.item_id === item.id)?.qty || 0;
               const isOut = item.stok_tersedia <= 0;
               const isLowStock = item.stok_tersedia > 0 && item.stok_tersedia <= 3;
@@ -206,6 +206,7 @@ export function LandingPage() {
                       fotoUrl={item.foto_url}
                       kategori={item.kategori}
                       nama={item.nama}
+                      priority={idx < 4}
                       className="w-full h-40 sm:h-44"
                     />
                     <div className="absolute top-3 left-3">

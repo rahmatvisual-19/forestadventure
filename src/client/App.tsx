@@ -2,9 +2,11 @@ import React, { Suspense, lazy } from 'react';
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { CartProvider } from './lib/cart';
 import { LandingPage } from './pages/LandingPage';
-import { CatalogPage } from './pages/CatalogPage';
 
-// Lazy-load halaman sekunder & seluruh panel admin agar initial load pelanggan super cepat
+// Lazy-load halaman katalog, marketplace, & seluruh panel admin agar initial bundle tetap ringan
+const CatalogPage = lazy(() =>
+  import('./pages/CatalogPage').then((m) => ({ default: m.CatalogPage }))
+);
 const MarketplacePage = lazy(() =>
   import('./pages/MarketplacePage').then((m) => ({ default: m.MarketplacePage }))
 );
