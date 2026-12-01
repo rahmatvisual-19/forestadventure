@@ -19,8 +19,7 @@ export function MarketplacePage() {
       if (!res.ok) throw new Error('Gagal memuat pengaturan.');
       return res.json() as Promise<{ nama_usaha?: string; kontak_wa?: string }>;
     },
-    staleTime: 0,
-    refetchOnWindowFocus: true,
+    staleTime: 60_000,
   });
 
   const whatsappNumber = publicSettingsQuery.data?.kontak_wa || '';

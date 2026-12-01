@@ -1,5 +1,6 @@
 import express from 'express';
 import cors from 'cors';
+import compression from 'compression';
 import crypto from 'crypto';
 import path from 'path';
 import { z } from 'zod';
@@ -9,6 +10,7 @@ import {
   requireAuth,
   requireRole,
   requirePageAccess,
+  invalidateUserAccessCache,
   signToken,
   comparePassword,
   hashPassword,
@@ -41,8 +43,9 @@ import {
 
 export const app = express();
 app.use(cors());
+app.use(compression({ threshold: 1024 }));
 app.use(express.json({ limit: '10mb' }));
-app.use('/uploads', express.static(path.resolve(process.cwd(), 'uploads')));
+app.use('/uploads', express.static(path.resolve(process.cwd(), 'uploads'), { maxAge: '7d' }));
 app.use('/api', marketplaceRouter);
 
 /**
@@ -56,23 +59,53 @@ function withInventoryLock<T>(fn: () => Promise<T>): Promise<T> {
   return next;
 }
 
+const READ_CACHE_TTL_MS = 60_000;
+let settingsCache: { data: Record<string, string>; expiresAt: number } | null = null;
+let categoriesCache: { data: Array<{ id: number; nama: string; urutan: number; dibuat_pada: Date }>; expiresAt: number } | null = null;
+let defaultCategoriesChecked = false;
+
+function invalidateSettingsCache() {
+  settingsCache = null;
+}
+
+function invalidateCategoriesCache() {
+  categoriesCache = null;
+}
+
 async function getSettingsMap(): Promise<Record<string, string>> {
+  const now = Date.now();
+  if (settingsCache && settingsCache.expiresAt > now) {
+    return settingsCache.data;
+  }
   const rows = await prisma.setting.findMany();
   const map: Record<string, string> = {};
   for (const r of rows) {
     map[r.kunci] = r.nilai;
   }
+  settingsCache = { data: map, expiresAt: now + READ_CACHE_TTL_MS };
   return map;
 }
 
 const DEFAULT_CATEGORIES = ['Tenda', 'Tas', 'Tidur', 'Masak', 'Cahaya', 'Aksesori'];
 
 async function ensureDefaultCategories() {
+  const now = Date.now();
+  if (categoriesCache && categoriesCache.expiresAt > now) {
+    return categoriesCache.data;
+  }
+
   const existing = await prisma.category.findMany({
     orderBy: [{ urutan: 'asc' }, { id: 'asc' }],
   });
+
+  if (existing.length > 0 && defaultCategoriesChecked) {
+    categoriesCache = { data: existing, expiresAt: now + READ_CACHE_TTL_MS };
+    return existing;
+  }
+
   const byLower = new Map(existing.map((c) => [c.nama.trim().toLowerCase(), c]));
   let nextOrder = existing.reduce((max, c) => Math.max(max, c.urutan), 0) + 1;
+  let mutated = false;
 
   if (existing.length === 0) {
     for (const defName of DEFAULT_CATEGORIES) {
@@ -80,6 +113,7 @@ async function ensureDefaultCategories() {
         data: { nama: defName, urutan: nextOrder++ },
       });
       byLower.set(defName.toLowerCase(), created);
+      mutated = true;
     }
   }
 
@@ -95,12 +129,16 @@ async function ensureDefaultCategories() {
         data: { nama: clean, urutan: nextOrder++ },
       });
       byLower.set(clean.toLowerCase(), created);
+      mutated = true;
     }
   }
 
-  return prisma.category.findMany({
-    orderBy: [{ urutan: 'asc' }, { id: 'asc' }],
-  });
+  defaultCategoriesChecked = true;
+  const fresh = mutated
+    ? await prisma.category.findMany({ orderBy: [{ urutan: 'asc' }, { id: 'asc' }] })
+    : existing;
+  categoriesCache = { data: fresh, expiresAt: Date.now() + READ_CACHE_TTL_MS };
+  return fresh;
 }
 
 async function upsertCategoryByName(nama: string) {
@@ -113,6 +151,7 @@ async function upsertCategoryByName(nama: string) {
     await prisma.category.create({
       data: { nama: clean, urutan: maxOrder + 1 },
     });
+    invalidateCategoriesCache();
   }
 }
 
@@ -1006,6 +1045,18 @@ app.get('/api/auth/me', requireAuth, async (req, res) => {
     });
   } catch {
     res.status(500).json({ error: 'Gagal memuat profil pengguna.' });
+  }
+});
+
+// E0. Endpoint Badge Ringan untuk Polling Sidebar Admin (hanya 1 COUNT query)
+app.get('/api/admin/badge', requireAuth, async (_req, res) => {
+  try {
+    const menungguKonfirmasi = await prisma.order.count({
+      where: { status: 'MENUNGGU_KONFIRMASI' },
+    });
+    res.json({ menunggu_konfirmasi: menungguKonfirmasi });
+  } catch {
+    res.status(500).json({ error: 'Gagal memuat jumlah pesanan baru.' });
   }
 });
 
@@ -3045,6 +3096,7 @@ app.put('/api/admin/users/:id', requireAuth, requirePageAccess('pengguna', 'upda
       },
     });
     const permMap = parseStoredPagePermissionsMap(updated.akses_halaman, updated.role);
+    invalidateUserAccessCache(id);
     res.json({
       user: {
         ...updated,
@@ -3065,6 +3117,7 @@ app.delete('/api/admin/users/:id', requireAuth, requirePageAccess('pengguna', 'd
       return;
     }
     await prisma.user.delete({ where: { id } });
+    invalidateUserAccessCache(id);
     res.json({ deleted: true });
   } catch {
     res.status(400).json({
@@ -3095,6 +3148,7 @@ app.put('/api/admin/settings', requireAuth, requirePageAccess('pengaturan', 'upd
         })
       )
     );
+    invalidateSettingsCache();
     const settings = await getSettingsMap();
     res.json({ settings });
   } catch (err) {

@@ -81,9 +81,27 @@ export function requireRole(allowedRoles: Array<'admin' | 'petugas'>) {
   };
 }
 
+interface CachedUserAccess {
+  aktif: boolean;
+  role: string;
+  permMap: PagePermissionsMap;
+  expiresAt: number;
+}
+
+const USER_ACCESS_CACHE_TTL_MS = 15_000;
+const userAccessCache = new Map<number, CachedUserAccess>();
+
+export function invalidateUserAccessCache(userId?: number): void {
+  if (userId !== undefined) {
+    userAccessCache.delete(userId);
+  } else {
+    userAccessCache.clear();
+  }
+}
+
 /**
  * Memeriksa hak akses per halaman dan aksi CRUD (read/create/update/delete)
- * secara live dari database sehingga perubahan izin oleh Owner langsung berlaku.
+ * dengan cache singkat 15 detik (langsung di-invalidate saat Owner mengubah izin).
  */
 export function requirePageAccess(pageKey: AdminPageKey, action: CrudAction = 'read') {
   return async (req: Request, res: Response, next: NextFunction): Promise<void> => {
@@ -92,16 +110,33 @@ export function requirePageAccess(pageKey: AdminPageKey, action: CrudAction = 'r
       return;
     }
     try {
-      const dbUser = await prisma.user.findUnique({
-        where: { id: req.user.id },
-        select: { id: true, role: true, aktif: true, akses_halaman: true },
-      });
-      if (!dbUser || !dbUser.aktif) {
+      const now = Date.now();
+      let cached = userAccessCache.get(req.user.id);
+      if (!cached || cached.expiresAt <= now) {
+        const dbUser = await prisma.user.findUnique({
+          where: { id: req.user.id },
+          select: { id: true, role: true, aktif: true, akses_halaman: true },
+        });
+        if (!dbUser) {
+          userAccessCache.delete(req.user.id);
+          res.status(401).json({ error: 'Akun tidak ditemukan atau telah dinonaktifkan.' });
+          return;
+        }
+        cached = {
+          aktif: dbUser.aktif,
+          role: dbUser.role,
+          permMap: parseStoredPagePermissionsMap(dbUser.akses_halaman, dbUser.role),
+          expiresAt: now + USER_ACCESS_CACHE_TTL_MS,
+        };
+        userAccessCache.set(req.user.id, cached);
+      }
+
+      if (!cached.aktif) {
         res.status(401).json({ error: 'Akun tidak ditemukan atau telah dinonaktifkan.' });
         return;
       }
-      const permMap = parseStoredPagePermissionsMap(dbUser.akses_halaman, dbUser.role);
-      const allowedActions = permMap[pageKey] || [];
+
+      const allowedActions = cached.permMap[pageKey] || [];
       if (!allowedActions.includes(action)) {
         res.status(403).json({
           error:
@@ -109,8 +144,8 @@ export function requirePageAccess(pageKey: AdminPageKey, action: CrudAction = 'r
         });
         return;
       }
-      req.user.akses_crud = permMap;
-      req.user.akses_halaman = getAllowedPagesFromMap(permMap);
+      req.user.akses_crud = cached.permMap;
+      req.user.akses_halaman = getAllowedPagesFromMap(cached.permMap);
       next();
     } catch {
       res.status(500).json({ error: 'Gagal memverifikasi hak akses pengguna.' });

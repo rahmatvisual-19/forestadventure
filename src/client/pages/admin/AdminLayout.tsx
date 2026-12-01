@@ -71,9 +71,11 @@ export function AdminLayout() {
 
   const dashboardPoll = useQuery({
     queryKey: ['admin-badge-poll'],
-    queryFn: () => apiFetch<{ stats: { menunggu_konfirmasi: number } }>('/api/admin/dashboard'),
+    queryFn: () => apiFetch<{ menunggu_konfirmasi: number }>('/api/admin/badge'),
     enabled: Boolean(token && user),
-    refetchInterval: 10000,
+    staleTime: 15_000,
+    refetchInterval: 30_000,
+    refetchIntervalInBackground: false,
   });
 
   if (!token || !user) {
@@ -88,7 +90,7 @@ export function AdminLayout() {
         ? ALL_ADMIN_PAGE_KEYS
         : DEFAULT_PETUGAS_PAGES;
 
-  const pendingCount = dashboardPoll.data?.stats?.menunggu_konfirmasi || 0;
+  const pendingCount = dashboardPoll.data?.menunggu_konfirmasi || 0;
 
   // Daftar navigasi lengkap dengan kunci hak akses masing-masing halaman
   const navItems: Array<{

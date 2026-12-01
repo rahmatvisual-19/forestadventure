@@ -438,7 +438,8 @@ export function CustomerShell({ children }: { children: React.ReactNode }) {
         persentase_deposit: number;
         items: CatalogItemDTO[];
       }>(`/api/catalog?tanggal_ambil=${tanggalAmbil}&tanggal_kembali=${tanggalKembali}`),
-    staleTime: 30000,
+    enabled: cart.length > 0 || isCartOpen,
+    staleTime: 60_000,
   });
 
   useEffect(() => {
@@ -459,8 +460,7 @@ export function CustomerShell({ children }: { children: React.ReactNode }) {
         kontak_wa: string;
         syarat_sewa: string;
       }>('/api/public/settings'),
-    staleTime: 0,
-    refetchOnWindowFocus: true,
+    staleTime: 60_000,
   });
 
   // Tutup menu mobile saat pindah route dan dukung scroll ke anchor (#cara-sewa)
