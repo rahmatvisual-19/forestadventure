@@ -1,5 +1,5 @@
 [build]
-  command = "npx prisma generate && rm -f node_modules/.prisma/client/libquery_engine-debian-* node_modules/.prisma/client/query_engine_bg.wasm node_modules/@prisma/client/runtime/*wasm* && npm run build"
+  command = "([ -f node_modules/@prisma/client/runtime/query_engine_bg.postgresql.wasm-base64.js ] || npm ci) && npx prisma generate && npm run build"
   publish = "dist"
   functions = "netlify/functions"
 
@@ -10,7 +10,13 @@
 [functions]
   node_bundler = "esbuild"
   external_node_modules = ["@prisma/client"]
-  included_files = ["node_modules/.prisma/client/**", "prisma/schema.prisma"]
+  included_files = [
+    "node_modules/.prisma/client/**",
+    "!node_modules/.prisma/client/libquery_engine-debian-*",
+    "!node_modules/.prisma/client/query_engine_bg.wasm",
+    "!node_modules/@prisma/client/runtime/*wasm*",
+    "prisma/schema.prisma"
+  ]
 
 [[redirects]]
   from = "/api/*"
