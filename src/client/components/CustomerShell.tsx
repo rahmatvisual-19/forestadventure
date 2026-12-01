@@ -691,12 +691,6 @@ export function CustomerShell({ children }: { children: React.ReactNode }) {
             >
               Cek pesanan
             </NavLink>
-            <Link
-              to="/admin"
-              className="text-offwhite/75 hover:text-amber transition-colors py-2"
-            >
-              Panel admin
-            </Link>
           </nav>
 
           {/* Tombol Aksi Kanan */}
@@ -789,12 +783,6 @@ export function CustomerShell({ children }: { children: React.ReactNode }) {
             >
               Cek pesanan
             </NavLink>
-            <Link
-              to="/admin"
-              className="block min-h-[42px] px-3 py-2.5 rounded text-sm font-medium text-offwhite/80 hover:bg-pine-light flex items-center"
-            >
-              Panel admin / petugas
-            </Link>
             <div className="pt-2 border-t border-offwhite/15 flex items-center justify-between px-3 py-1">
               <span className="text-xs text-offwhite/75">Mode tampilan</span>
               <button
@@ -1040,9 +1028,6 @@ export function CustomerShell({ children }: { children: React.ReactNode }) {
             </Link>
             <Link to="/cek-pesanan" className="hover:text-amber py-1">
               Cek pesanan
-            </Link>
-            <Link to="/admin" className="hover:text-amber py-1">
-              Masuk panel admin
             </Link>
           </div>
         </div>
