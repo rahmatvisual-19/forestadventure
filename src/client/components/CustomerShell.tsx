@@ -1,9 +1,11 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
+import { Clock, MapPin, MessageCircle, ShoppingBag, ShieldCheck } from 'lucide-react';
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { Breadcrumb, BreadcrumbItem, FloatingWhatsApp } from './ui';
 import { JAMINAN_OPTIONS, MetodePenerimaan, useCart } from '../lib/cart';
 import { useTheme } from '../lib/theme';
 import { apiFetch } from '../lib/api';
@@ -426,6 +428,7 @@ export function CustomerShell({ children }: { children: React.ReactNode }) {
 
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [isTermsModalOpen, setIsTermsModalOpen] = useState(false);
+  const [isPrivacyModalOpen, setIsPrivacyModalOpen] = useState(false);
   const [isTermsChecked, setIsTermsChecked] = useState(false);
   const [isTermsAgreed, setIsTermsAgreed] = useState(false);
   const [cartValidationError, setCartValidationError] = useState<string | null>(null);
@@ -489,6 +492,7 @@ export function CustomerShell({ children }: { children: React.ReactNode }) {
       if (e.key === 'Escape') {
         if (isCheckoutOpen) setIsCheckoutOpen(false);
         else if (isTermsModalOpen) setIsTermsModalOpen(false);
+        else if (isPrivacyModalOpen) setIsPrivacyModalOpen(false);
         else if (isCartOpen) setIsCartOpen(false);
         else if (isMobileMenuOpen) setIsMobileMenuOpen(false);
       }
@@ -498,6 +502,7 @@ export function CustomerShell({ children }: { children: React.ReactNode }) {
   }, [
     isCartOpen,
     isTermsModalOpen,
+    isPrivacyModalOpen,
     isCheckoutOpen,
     isMobileMenuOpen,
     setIsCartOpen,
@@ -672,25 +677,58 @@ export function CustomerShell({ children }: { children: React.ReactNode }) {
     return cleaned || DEFAULT_TERMS_HTML;
   }, [publicSettingsQuery.data?.syarat_sewa]);
 
+  const directChatWaUrl = useMemo(() => {
+    if (!storeWaPhone) return '';
+    const storeName = publicSettingsQuery.data?.nama_usaha || 'Forest Adventure';
+    return `https://wa.me/${storeWaPhone}?text=${encodeURIComponent(
+      `Halo Admin ${storeName}, saya ingin bertanya mengenai sewa atau pembelian alat camping.`
+    )}`;
+  }, [storeWaPhone, publicSettingsQuery.data?.nama_usaha]);
+
+  const breadcrumbItems = useMemo<BreadcrumbItem[]>(() => {
+    const map: Record<string, string> = {
+      '/katalog': 'Katalog Sewa',
+      '/marketplace': 'Jual Beli',
+      '/cek-pesanan': 'Cek Pesanan',
+    };
+    const currentLabel = map[location.pathname];
+    if (!currentLabel) return [];
+    return [{ label: 'Beranda', to: '/' }, { label: currentLabel }];
+  }, [location.pathname]);
+
+  const isOverlayOpen =
+    isCartOpen ||
+    isCheckoutOpen ||
+    isTermsModalOpen ||
+    isPrivacyModalOpen ||
+    Boolean(createdOrderSuccess);
+
   return (
     <div className="min-h-screen w-full max-w-full overflow-x-hidden flex flex-col bg-offwhite text-pine dark:bg-pine-dark dark:text-offwhite">
-      {/* Header Sticky Responsif (Nyaman dari 320px hingga Desktop) */}
+      {/* Skip to content link untuk navigasi keyboard */}
+      <a
+        href="#konten-utama"
+        className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-[70] focus:px-4 focus:py-2.5 focus:rounded focus:bg-amber focus:text-pine focus:font-bold focus:text-sm focus:shadow-lg"
+      >
+        Lewati ke konten utama
+      </a>
+
+      {/* Header Sticky Responsif */}
       <header className="sticky top-0 z-30 bg-pine text-offwhite border-b border-offwhite/15">
-        <div className="max-w-7xl mx-auto px-3 sm:px-6 h-14 sm:h-16 flex items-center justify-between gap-2">
-          <Link
-            to="/"
-            className="flex items-center gap-2.5 min-w-0 group"
-          >
+        <div className="max-w-7xl mx-auto px-3 sm:px-6 h-16 flex items-center justify-between gap-2">
+          <Link to="/" className="flex items-center gap-2.5 min-w-0 group">
             <img
               src="/logo-forest-adventure.png"
               alt="Logo Forest Adventure"
+              width={44}
+              height={44}
               className="w-10 h-10 sm:w-11 sm:h-11 rounded-full object-cover shrink-0 ring-2 ring-amber/70 bg-offwhite shadow-sm group-hover:scale-105 transition-transform"
             />
             <span className="flex flex-col min-w-0 leading-none">
               <span className="font-heading font-extrabold text-lg sm:text-2xl tracking-tight uppercase text-offwhite truncate">
                 Forest Adventure
               </span>
-              <span className="hidden sm:block text-[10px] font-bold tracking-[0.2em] uppercase text-amber/90 mt-0.5">
+              <span className="hidden sm:block text-[10px] font-bold tracking-[0.18em] uppercase text-amber/90 mt-0.5">
                 Est. 2021 · Outdoor Gear
               </span>
             </span>
@@ -699,7 +737,7 @@ export function CustomerShell({ children }: { children: React.ReactNode }) {
           {/* Navigasi Desktop */}
           <nav
             aria-label="Navigasi Utama"
-            className="hidden md:flex items-center gap-6 text-sm font-medium shrink-0"
+            className="hidden lg:flex items-center gap-5 text-sm font-medium shrink-0"
           >
             <NavLink
               to="/"
@@ -727,7 +765,7 @@ export function CustomerShell({ children }: { children: React.ReactNode }) {
               Jual Beli
             </NavLink>
             <Link to="/#cara-sewa" className="hover:text-amber transition-colors py-2">
-              Cara sewa
+              Cara Sewa
             </Link>
             <NavLink
               to="/cek-pesanan"
@@ -735,8 +773,11 @@ export function CustomerShell({ children }: { children: React.ReactNode }) {
                 `py-2 transition-colors ${isActive ? 'text-amber font-bold' : 'hover:text-amber'}`
               }
             >
-              Cek pesanan
+              Cek Pesanan
             </NavLink>
+            <a href="#kontak" className="hover:text-amber transition-colors py-2">
+              Kontak
+            </a>
           </nav>
 
           {/* Tombol Aksi Kanan */}
@@ -744,21 +785,38 @@ export function CustomerShell({ children }: { children: React.ReactNode }) {
             <button
               type="button"
               onClick={cycleMode}
-              className="hidden sm:inline-flex min-h-[40px] items-center px-3 py-1.5 rounded border border-offwhite/25 text-xs font-medium hover:bg-pine-light transition-colors"
+              className="hidden md:inline-flex min-h-[44px] items-center px-3 py-1.5 rounded-[var(--comp-btn-radius)] border border-offwhite/25 text-xs font-medium hover:bg-pine-light transition-colors"
               aria-label={`Ubah tema tampilan (saat ini: ${mode})`}
               title="Ubah tema (Sistem / Gelap / Terang)"
             >
               Tema: {mode === 'system' ? 'Otomatis' : mode === 'dark' ? 'Gelap' : 'Terang'}
             </button>
 
+            {directChatWaUrl && (
+              <a
+                href={directChatWaUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="hidden sm:inline-flex min-h-[44px] items-center gap-1.5 px-3 py-2 rounded-[var(--comp-btn-radius)] bg-brandgreen hover:bg-brandgreen-dark text-white text-xs font-bold transition-colors"
+              >
+                <MessageCircle className="w-4 h-4 shrink-0" aria-hidden="true" />
+                <span>Chat WhatsApp</span>
+              </a>
+            )}
+
             <button
               type="button"
               onClick={() => setIsCartOpen(true)}
-              className="min-h-[38px] sm:min-h-[44px] px-2.5 sm:px-4 py-1.5 sm:py-2 rounded bg-amber text-pine font-bold text-xs sm:text-sm flex items-center gap-1.5 hover:bg-amber/90 transition-colors"
+              className="min-h-[44px] px-3 sm:px-4 py-2 rounded-[var(--comp-btn-radius)] bg-amber text-pine font-bold text-xs sm:text-sm inline-flex items-center gap-1.5 hover:bg-amber-dark transition-colors"
               aria-label={`Buka keranjang sewa (${totalCartItems} item)`}
             >
-              <span>Keranjang</span>
-              <span className="inline-flex items-center justify-center min-w-[20px] h-[20px] px-1 rounded-full bg-pine text-offwhite text-[11px] font-extrabold tabular-nums">
+              <ShoppingBag className="w-4 h-4 shrink-0" aria-hidden="true" />
+              <span className="hidden xs:inline sm:inline">Keranjang</span>
+              <span
+                aria-live="polite"
+                aria-atomic="true"
+                className="inline-flex items-center justify-center min-w-[22px] h-[22px] px-1.5 rounded-full bg-pine text-offwhite text-[11px] font-extrabold tabular-nums"
+              >
                 {totalCartItems}
               </span>
             </button>
@@ -768,8 +826,8 @@ export function CustomerShell({ children }: { children: React.ReactNode }) {
               type="button"
               onClick={() => setIsMobileMenuOpen((prev) => !prev)}
               aria-expanded={isMobileMenuOpen}
-              aria-label="Buka menu navigasi"
-              className="md:hidden min-h-[38px] px-2.5 py-1.5 rounded border border-offwhite/30 text-xs font-bold uppercase tracking-wider hover:bg-pine-light"
+              aria-label={isMobileMenuOpen ? 'Tutup menu navigasi' : 'Buka menu navigasi'}
+              className="lg:hidden min-h-[44px] px-3 py-2 rounded-[var(--comp-btn-radius)] border border-offwhite/30 text-xs font-bold uppercase tracking-wider hover:bg-pine-light"
             >
               {isMobileMenuOpen ? 'Tutup' : 'Menu'}
             </button>
@@ -780,13 +838,13 @@ export function CustomerShell({ children }: { children: React.ReactNode }) {
         {isMobileMenuOpen && (
           <nav
             aria-label="Navigasi Mobile"
-            className="md:hidden bg-pine-dark border-t border-offwhite/15 px-3 sm:px-4 py-3 space-y-1.5"
+            className="lg:hidden bg-pine-dark border-t border-offwhite/15 px-3 sm:px-4 py-3 space-y-1.5"
           >
             <NavLink
               to="/"
               end
               className={({ isActive }) =>
-                `block min-h-[42px] px-3 py-2.5 rounded text-sm font-bold flex items-center ${
+                `block min-h-[44px] px-3 py-2.5 rounded text-sm font-bold flex items-center ${
                   isActive ? 'bg-amber text-pine' : 'text-offwhite hover:bg-pine-light'
                 }`
               }
@@ -796,45 +854,63 @@ export function CustomerShell({ children }: { children: React.ReactNode }) {
             <NavLink
               to="/katalog"
               className={({ isActive }) =>
-                `block min-h-[42px] px-3 py-2.5 rounded text-sm font-bold flex items-center ${
+                `block min-h-[44px] px-3 py-2.5 rounded text-sm font-bold flex items-center ${
                   isActive ? 'bg-amber text-pine' : 'text-offwhite hover:bg-pine-light'
                 }`
               }
             >
-              Katalog perlengkapan
+              Katalog Sewa
             </NavLink>
             <NavLink
               to="/marketplace"
               className={({ isActive }) =>
-                `block min-h-[42px] px-3 py-2.5 rounded text-sm font-bold flex items-center ${
+                `block min-h-[44px] px-3 py-2.5 rounded text-sm font-bold flex items-center ${
                   isActive ? 'bg-amber text-pine' : 'text-offwhite hover:bg-pine-light'
                 }`
               }
             >
-              Jual beli barang
+              Jual Beli
             </NavLink>
             <Link
               to="/#cara-sewa"
-              className="block min-h-[42px] px-3 py-2.5 rounded text-sm font-bold text-offwhite hover:bg-pine-light flex items-center"
+              className="block min-h-[44px] px-3 py-2.5 rounded text-sm font-bold text-offwhite hover:bg-pine-light flex items-center"
             >
-              Cara sewa
+              Cara Sewa
             </Link>
             <NavLink
               to="/cek-pesanan"
               className={({ isActive }) =>
-                `block min-h-[42px] px-3 py-2.5 rounded text-sm font-bold flex items-center ${
+                `block min-h-[44px] px-3 py-2.5 rounded text-sm font-bold flex items-center ${
                   isActive ? 'bg-amber text-pine' : 'text-offwhite hover:bg-pine-light'
                 }`
               }
             >
-              Cek pesanan
+              Cek Pesanan
             </NavLink>
+            <a
+              href="#kontak"
+              onClick={() => setIsMobileMenuOpen(false)}
+              className="block min-h-[44px] px-3 py-2.5 rounded text-sm font-bold text-offwhite hover:bg-pine-light flex items-center"
+            >
+              Kontak
+            </a>
+            {directChatWaUrl && (
+              <a
+                href={directChatWaUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="min-h-[44px] px-3 py-2.5 rounded bg-brandgreen text-white text-sm font-bold flex items-center justify-center gap-2 mt-1"
+              >
+                <MessageCircle className="w-4 h-4" aria-hidden="true" />
+                <span>Chat WhatsApp</span>
+              </a>
+            )}
             <div className="pt-2 border-t border-offwhite/15 flex items-center justify-between px-3 py-1">
-              <span className="text-xs text-offwhite/75">Mode tampilan</span>
+              <span className="text-xs text-offwhite/80">Mode tampilan</span>
               <button
                 type="button"
                 onClick={cycleMode}
-                className="min-h-[38px] px-3 py-1.5 rounded border border-offwhite/30 text-xs font-bold"
+                className="min-h-[44px] px-3 py-1.5 rounded border border-offwhite/30 text-xs font-bold"
               >
                 Tema: {mode === 'system' ? 'Otomatis' : mode === 'dark' ? 'Gelap' : 'Terang'}
               </button>
@@ -842,6 +918,9 @@ export function CustomerShell({ children }: { children: React.ReactNode }) {
           </nav>
         )}
       </header>
+
+      {/* Breadcrumb otomatis untuk halaman dalam */}
+      <Breadcrumb items={breadcrumbItems} />
 
       {/* Modal & Banner Konfirmasi Pesanan + Invoice Langsung Terbit */}
       {createdOrderSuccess && (
@@ -1045,49 +1124,171 @@ export function CustomerShell({ children }: { children: React.ReactNode }) {
         </div>
       )}
 
-      {/* Konten Halaman */}
-      <div className="flex-1 flex flex-col w-full max-w-full">{children}</div>
+      {/* Konten Halaman Utama (Target Skip Link) */}
+      <main id="konten-utama" tabIndex={-1} className="flex-1 flex flex-col w-full max-w-full outline-none">
+        {children}
+      </main>
 
-      {/* Footer Sederhana */}
-      <footer className="bg-pine text-offwhite pt-8 pb-20 border-t border-offwhite/15">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 text-sm">
-          <div>
-            <p className="font-heading font-extrabold uppercase text-2xl tracking-wide">
-              {publicSettingsQuery.data?.nama_usaha || 'Forest Adventure'}
-            </p>
-            <p className="text-offwhite/75 mt-1 text-xs sm:text-sm">
-              {publicSettingsQuery.data?.alamat_usaha ||
-                'Jl. Raya Punten No. 48, Kota Batu, Jawa Timur 65312'}
-            </p>
-            {publicSettingsQuery.data?.kontak_wa && (
-              <a
-                href={`https://wa.me/${publicSettingsQuery.data.kontak_wa
-                  .replace(/[^0-9]/g, '')
-                  .replace(/^0/, '62')}`}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-block mt-1.5 text-xs font-bold text-amber hover:underline tabular-nums"
-              >
-                WhatsApp Toko: +{publicSettingsQuery.data.kontak_wa.replace(/[^0-9]/g, '').replace(/^0/, '62')}
-              </a>
-            )}
+      {/* Footer Lengkap: Alamat, Jam Operasional, Peta, Kontak, Sosial Media, & Kebijakan */}
+      <footer
+        id="kontak"
+        className="bg-pine text-offwhite pt-10 pb-24 border-t border-offwhite/15"
+      >
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 grid grid-cols-1 md:grid-cols-12 gap-8 text-sm">
+          <div className="md:col-span-5 space-y-2.5">
+            <div className="flex items-center gap-2.5">
+              <img
+                src="/logo-forest-adventure.png"
+                alt="Logo Forest Adventure"
+                width={40}
+                height={40}
+                loading="lazy"
+                className="w-10 h-10 rounded-full object-cover ring-2 ring-amber/70 bg-offwhite shrink-0"
+              />
+              <div>
+                <p className="font-heading font-extrabold uppercase text-2xl leading-none tracking-wide">
+                  {publicSettingsQuery.data?.nama_usaha || 'Forest Adventure'}
+                </p>
+                <p className="text-[11px] font-bold uppercase tracking-wider text-amber mt-0.5">
+                  Sewa &amp; Jual Beli Alat Camping
+                </p>
+              </div>
+            </div>
+
+            <div className="space-y-1.5 text-xs sm:text-sm text-offwhite/85 pt-1">
+              <p className="flex items-start gap-2">
+                <MapPin className="w-4 h-4 text-amber mt-0.5 shrink-0" aria-hidden="true" />
+                <span>{publicSettingsQuery.data?.alamat_usaha || '[ALAMAT]'}</span>
+              </p>
+              <p className="flex items-start gap-2">
+                <Clock className="w-4 h-4 text-amber mt-0.5 shrink-0" aria-hidden="true" />
+                <span>Jam Operasional: [JAM_BUKA]</span>
+              </p>
+            </div>
           </div>
-          <div className="flex flex-wrap gap-4 sm:gap-6 text-xs sm:text-sm">
-            <Link to="/" className="hover:text-amber py-1">
-              Beranda
-            </Link>
-            <Link to="/katalog" className="hover:text-amber py-1">
-              Katalog
-            </Link>
-            <Link to="/marketplace" className="hover:text-amber py-1">
-              Jual Beli
-            </Link>
-            <Link to="/cek-pesanan" className="hover:text-amber py-1">
-              Cek pesanan
-            </Link>
+
+          <div className="md:col-span-3 space-y-2">
+            <h2 className="font-heading font-bold uppercase text-lg text-amber tracking-wide">
+              Navigasi
+            </h2>
+            <ul className="space-y-1.5 text-xs sm:text-sm text-offwhite/85">
+              <li>
+                <Link to="/" className="hover:text-amber py-1 inline-block">
+                  Beranda
+                </Link>
+              </li>
+              <li>
+                <Link to="/katalog" className="hover:text-amber py-1 inline-block">
+                  Katalog Sewa
+                </Link>
+              </li>
+              <li>
+                <Link to="/marketplace" className="hover:text-amber py-1 inline-block">
+                  Jual Beli
+                </Link>
+              </li>
+              <li>
+                <Link to="/#cara-sewa" className="hover:text-amber py-1 inline-block">
+                  Cara Sewa
+                </Link>
+              </li>
+              <li>
+                <Link to="/cek-pesanan" className="hover:text-amber py-1 inline-block">
+                  Cek Pesanan
+                </Link>
+              </li>
+            </ul>
+          </div>
+
+          <div className="md:col-span-4 space-y-2.5">
+            <h2 className="font-heading font-bold uppercase text-lg text-amber tracking-wide">
+              Kontak &amp; Kebijakan
+            </h2>
+            <div className="space-y-1.5 text-xs sm:text-sm text-offwhite/85">
+              {directChatWaUrl ? (
+                <a
+                  href={directChatWaUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1.5 font-bold text-amber hover:underline tabular-nums py-1"
+                >
+                  <MessageCircle className="w-4 h-4 shrink-0" aria-hidden="true" />
+                  <span>WhatsApp: +{storeWaPhone}</span>
+                </a>
+              ) : (
+                <p>WhatsApp: [NOMOR_WA]</p>
+              )}
+              <p>Peta Lokasi: [LINK_GOOGLE_MAPS]</p>
+              <p>Instagram: [INSTAGRAM_RESMI]</p>
+            </div>
+
+            <div className="pt-2 flex flex-wrap gap-3 text-xs border-t border-offwhite/15">
+              <button
+                type="button"
+                onClick={() => setIsTermsModalOpen(true)}
+                className="text-offwhite/85 hover:text-amber underline underline-offset-4 py-1"
+              >
+                Kebijakan Sewa
+              </button>
+              <button
+                type="button"
+                onClick={() => setIsPrivacyModalOpen(true)}
+                className="text-offwhite/85 hover:text-amber underline underline-offset-4 py-1"
+              >
+                Kebijakan Privasi
+              </button>
+            </div>
           </div>
         </div>
       </footer>
+
+      {/* Tombol WhatsApp Melayang (tersembunyi otomatis saat Keranjang/Checkout terbuka) */}
+      <FloatingWhatsApp href={directChatWaUrl} hidden={isOverlayOpen} />
+
+      {/* Modal Kebijakan Privasi */}
+      {isPrivacyModalOpen && (
+        <div
+          className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/75"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="judul-modal-privasi"
+        >
+          <div className="w-full max-w-lg max-h-[90vh] flex flex-col rounded-t-xl sm:rounded-[var(--radius-lg)] bg-offwhite dark:bg-pine-dark text-pine dark:text-offwhite border border-pine/25 shadow-[var(--shadow-lg)] overflow-hidden">
+            <div className="shrink-0 p-4 bg-pine text-offwhite flex items-center justify-between gap-2 border-b border-offwhite/15">
+              <h2
+                id="judul-modal-privasi"
+                className="font-heading font-extrabold uppercase text-xl flex items-center gap-2"
+              >
+                <ShieldCheck className="w-5 h-5 text-amber shrink-0" aria-hidden="true" />
+                <span>Kebijakan Privasi</span>
+              </h2>
+              <button
+                type="button"
+                onClick={() => setIsPrivacyModalOpen(false)}
+                className="min-h-[44px] px-3 py-1.5 rounded border border-offwhite/30 text-xs font-bold hover:bg-pine-light"
+              >
+                Tutup
+              </button>
+            </div>
+            <div className="flex-1 overflow-y-auto p-4 sm:p-5 space-y-3 text-xs sm:text-sm leading-relaxed text-pine/90 dark:text-offwhite/90">
+              <p>
+                Data yang Anda kirimkan saat memesan (nama lengkap, nomor WhatsApp, alamat
+                pengantaran, dan bukti pembayaran) hanya digunakan untuk memproses pesanan sewa,
+                menerbitkan invoice, dan menghubungi Anda terkait jadwal pengambilan atau
+                pengembalian alat.
+              </p>
+              <p>
+                Kami tidak membagikan atau menjual data pelanggan kepada pihak ketiga di luar
+                kebutuhan operasional penyewaan Forest Adventure.
+              </p>
+              <p className="text-[var(--text-muted)]">
+                Untuk permintaan penghapusan data pesanan, silakan hubungi admin melalui WhatsApp
+                resmi toko.
+              </p>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Drawer Keranjang Slide-In dari Kanan */}
       {isCartOpen && (

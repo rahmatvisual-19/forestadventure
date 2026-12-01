@@ -12,17 +12,17 @@ export default {
           surface: '#132a1d',
         },
         offwhite: {
-          DEFAULT: '#f5f6f1',
+          DEFAULT: '#f7f5ef',
           card: '#ffffff',
-          muted: '#e8eae1',
+          muted: '#eae6db',
         },
         amber: {
           DEFAULT: '#f2b01e',
-          dark: '#c98e0b',
+          dark: '#d1930e',
         },
         brandgreen: {
-          DEFAULT: '#2e7d46',
-          dark: '#236136',
+          DEFAULT: '#25663b',
+          dark: '#1c4f2d',
         },
         brandred: {
           DEFAULT: '#b3341f',
@@ -30,8 +30,8 @@ export default {
         },
       },
       fontFamily: {
-        heading: ['"Barlow Condensed"', 'sans-serif'],
-        sans: ['"Inter"', 'sans-serif'],
+        heading: ['"Barlow Condensed"', 'ui-sans-serif', 'system-ui', 'sans-serif'],
+        sans: ['"Plus Jakarta Sans"', 'ui-sans-serif', 'system-ui', 'sans-serif'],
       },
     },
   },
