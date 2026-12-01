@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { ArrowRight, Calendar, Check } from 'lucide-react';
 import { apiFetch } from '../lib/api';
 import {
   formatRupiah,
@@ -292,249 +293,349 @@ export function PublicInvoicePage() {
       )}
 
       {/* Lembar Invoice A4 */}
-      <article className="print-container max-w-4xl mx-auto bg-white text-pine border border-pine/20 rounded shadow-lg p-4 sm:p-10">
-        {/* Kop Usaha */}
-        <header className="flex flex-col sm:flex-row sm:items-start justify-between gap-4 pb-5 sm:pb-6 border-b-2 border-pine">
-          <div className="flex items-start gap-3.5">
+      <article className="print-container max-w-[820px] mx-auto bg-[#faf8f3] text-[#1a3326] border border-[#1a3326]/15 rounded-2xl shadow-xl overflow-hidden">
+        {/* Header Kop Hijau Hutan Gelap */}
+        <header className="bg-[#1b3426] text-[#f7f5ef] px-6 sm:px-9 py-6 sm:py-7 flex flex-col sm:flex-row sm:items-center justify-between gap-5">
+          <div className="flex items-center gap-4 min-w-0">
             <img
-              src="/logo-forest-adventure.png"
-              alt="Logo Forest Adventure"
-              className="w-16 h-16 sm:w-20 sm:h-20 rounded-full object-cover shrink-0 border border-pine/20"
+              src={settings.logo_image_url || '/logo-forest-adventure.png'}
+              alt={`Logo ${settings.nama_usaha || 'Forest Adventure'}`}
+              width={64}
+              height={64}
+              className="w-14 h-14 sm:w-16 sm:h-16 rounded-full object-cover shrink-0 ring-2 ring-[#d4a44c] bg-[#f7f5ef]"
             />
-            <div>
-              <p className="font-heading font-extrabold uppercase text-2xl sm:text-4xl tracking-tight text-pine">
+            <div className="min-w-0">
+              <p className="font-heading font-extrabold uppercase text-2xl sm:text-3xl tracking-wide leading-tight text-white">
                 {settings.logo_teks || settings.nama_usaha}
               </p>
-              <p className="text-xs sm:text-sm text-pine/80 mt-1 max-w-md">{settings.alamat_usaha}</p>
-              <p className="text-xs text-pine/80 mt-0.5 tabular-nums">
-                WhatsApp: {settings.kontak_wa} | Email: {settings.email_usaha}
+              {settings.alamat_usaha && (
+                <p className="text-xs text-[#f7f5ef]/75 mt-1 leading-snug max-w-md">
+                  {settings.alamat_usaha}
+                </p>
+              )}
+              <p className="text-[11px] sm:text-xs text-[#f7f5ef]/70 mt-0.5 tabular-nums">
+                {[
+                  settings.kontak_wa ? `WhatsApp ${settings.kontak_wa}` : '',
+                  settings.email_usaha || '',
+                ]
+                  .filter(Boolean)
+                  .join(' · ')}
               </p>
             </div>
           </div>
 
-          <div className="sm:text-right">
-            <h1 className="font-heading font-extrabold uppercase text-2xl sm:text-3xl tracking-wide text-pine">
+          <div className="sm:text-right shrink-0">
+            <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-[#f7f5ef]/70">
               INVOICE {invoice.jenis === 'TAMBAHAN' ? 'TAMBAHAN' : 'SEWA ALAT'}
+            </p>
+            <h1 className="font-heading font-extrabold text-2xl sm:text-3xl tracking-wide text-white tabular-nums mt-0.5">
+              {invoice.nomor}
             </h1>
-            <p className="font-bold text-sm tabular-nums mt-0.5">{invoice.nomor}</p>
             {invoice.revisi_ke > 0 && (
-              <p className="text-xs font-semibold text-pine/75">Revisi ke-{invoice.revisi_ke}</p>
+              <p className="text-[11px] font-semibold text-[#f7f5ef]/75">
+                Revisi ke-{invoice.revisi_ke}
+              </p>
             )}
-            <div className="mt-2">
+            <div className="mt-2.5 flex sm:justify-end">
               <span
-                className={`inline-block px-3 py-1 rounded text-xs font-bold uppercase tracking-wider ${getPaymentStatusBadgeClass(
-                  invoice.status_pembayaran
-                )}`}
+                className={`inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full text-xs font-extrabold uppercase tracking-wider ${
+                  invoice.status_pembayaran === 'LUNAS'
+                    ? 'bg-[#d8f3dc] text-[#1b4332]'
+                    : invoice.status_pembayaran === 'DIBAYAR_SEBAGIAN'
+                      ? 'bg-[#f2b01e] text-[#12291c]'
+                      : 'bg-[#f8d7da] text-[#842029]'
+                }`}
               >
-                {getPaymentStatusLabel(invoice.status_pembayaran)}
+                {invoice.status_pembayaran === 'LUNAS' && (
+                  <Check className="w-3.5 h-3.5 stroke-[3]" aria-hidden="true" />
+                )}
+                <span>{getPaymentStatusLabel(invoice.status_pembayaran)}</span>
               </span>
             </div>
           </div>
         </header>
 
-        {/* Data Pelanggan & Metadata Invoice */}
-        <section className="py-4 sm:py-5 grid grid-cols-1 sm:grid-cols-2 gap-4 border-b border-pine/15 text-xs sm:text-sm">
-          <div>
-            <span className="text-xs font-bold uppercase text-pine/70 block">Ditagihkan kepada</span>
-            <p className="font-bold text-base mt-0.5">{order.customer?.nama}</p>
-            <p className="tabular-nums text-pine/80">WhatsApp: {order.customer?.whatsapp}</p>
-            <p className="text-xs text-pine/75 mt-1">
-              Metode penerimaan:{' '}
-              {order.metode_penerimaan === 'ANTAR_KE_LOKASI'
-                ? 'Antar ke lokasi'
-                : 'Ambil di toko (Basecamp)'}
-            </p>
-            {order.metode_penerimaan === 'ANTAR_KE_LOKASI' && order.alamat_pengantaran && (
-              <p className="text-xs text-pine/75 mt-0.5 break-words">
-                Alamat pengantaran: <strong>{order.alamat_pengantaran}</strong>
-              </p>
-            )}
-            <p className="text-xs text-pine/75 mt-0.5">
-              Metode pembayaran:{' '}
-              <strong>
-                {order.opsi_pembayaran === 'QRIS'
-                  ? 'QRIS'
-                  : order.opsi_pembayaran === 'LUNAS'
-                    ? 'Bayar Lunas (100%)'
-                    : 'Bayar DP (50%)'}
-              </strong>
-            </p>
-            <p className="text-xs text-pine/75 mt-0.5">
-              Dokumen jaminan: <strong>{order.jenis_jaminan || 'KTP Asli'}</strong>
-            </p>
-          </div>
-
-          <div className="sm:text-right space-y-1 tabular-nums">
-            <div>
-              <span className="text-xs text-pine/70">Kode pesanan: </span>
-              <strong>{order.kode}</strong>
-            </div>
-            <div>
-              <span className="text-xs text-pine/70">Tanggal terbit: </span>
-              <strong>{formatTanggalIndo(invoice.tanggal_terbit)}</strong>
-            </div>
-            <div>
-              <span className="text-xs text-pine/70">Jatuh tempo: </span>
-              <strong>{formatTanggalIndo(invoice.jatuh_tempo)}</strong>
-            </div>
-            <div>
-              <span className="text-xs text-pine/70">Periode sewa: </span>
-              <strong>
-                {formatTanggalIndo(order.tanggal_ambil)} s/d{' '}
-                {formatTanggalIndo(order.tanggal_kembali)} ({order.durasi_hari} hari)
-              </strong>
-            </div>
-          </div>
-        </section>
-
-        {/* Tabel Item */}
-        <section className="py-4 sm:py-5">
-          <div className="overflow-x-auto">
-            <table className="w-full text-xs sm:text-sm border-collapse min-w-[380px]">
-              <thead>
-                <tr className="border-b-2 border-pine text-left text-xs uppercase font-bold">
-                  <th className="py-2.5 pr-2">Nama alat / deskripsi</th>
-                  <th className="py-2.5 px-2 text-right">Qty</th>
-                  <th className="py-2.5 px-2 text-right">Harga / hr</th>
-                  <th className="py-2.5 px-2 text-right">Durasi</th>
-                  <th className="py-2.5 pl-2 text-right">Subtotal</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-pine/15 tabular-nums">
-                {invoice.invoice_items?.map((item: any) => (
-                  <tr key={item.id}>
-                    <td className="py-3 pr-2 font-medium">{item.deskripsi}</td>
-                    <td className="py-3 px-2 text-right">{item.qty}</td>
-                    <td className="py-3 px-2 text-right">{formatRupiah(item.harga_satuan)}</td>
-                    <td className="py-3 px-2 text-right">{item.jumlah_hari} hari</td>
-                    <td className="py-3 pl-2 text-right font-semibold">
-                      {formatRupiah(item.jumlah)}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </section>
-
-        {/* Ringkasan Biaya & Informasi Pembayaran */}
-        <section className="py-4 sm:py-5 border-t-2 border-pine grid grid-cols-1 md:grid-cols-12 gap-5 sm:gap-6">
-          <div className="md:col-span-6 space-y-3 text-xs sm:text-sm">
-            <div className="p-3.5 rounded bg-offwhite border border-pine/15">
-              <span className="block font-bold uppercase text-xs">Informasi pembayaran</span>
-              <p className="mt-1 leading-relaxed break-words">{settings.info_rekening}</p>
-            </div>
-          </div>
-
-          <div className="md:col-span-6 space-y-2 text-xs sm:text-sm tabular-nums">
-            <div className="flex justify-between gap-2">
-              <span>Subtotal sewa</span>
-              <span className="font-semibold">{formatRupiah(invoice.subtotal)}</span>
-            </div>
-            {invoice.biaya_antar > 0 && (
-              <div className="flex justify-between gap-2">
-                <span>Biaya pengantaran</span>
-                <span className="font-semibold">{formatRupiah(invoice.biaya_antar)}</span>
+        {/* Isi Dokumen Invoice */}
+        <div className="px-5 sm:px-9 py-6 sm:py-7 space-y-5">
+          {/* 2 Kartu Info: Ditagihkan Kepada & Detail Invoice */}
+          <section className="grid grid-cols-1 md:grid-cols-12 gap-4 text-xs sm:text-sm">
+            <div className="md:col-span-7 p-4 sm:p-5 rounded-xl bg-[#f1ede2] space-y-3">
+              <div>
+                <span className="text-[10px] font-bold uppercase tracking-[0.14em] text-[#5c665d] block">
+                  Ditagihkan kepada
+                </span>
+                <p className="font-bold text-lg sm:text-xl text-[#1a3326] mt-0.5 leading-snug">
+                  {order.customer?.nama}
+                </p>
+                <p className="text-xs text-[#5c665d] tabular-nums mt-0.5">
+                  WhatsApp {order.customer?.whatsapp}
+                </p>
               </div>
-            )}
-            {invoice.diskon > 0 && (
-              <div className="flex justify-between gap-2 text-brandgreen">
-                <span>Potongan diskon</span>
-                <span className="font-semibold">- {formatRupiah(invoice.diskon)}</span>
-              </div>
-            )}
-            {invoice.deposit > 0 && (
-              <div className="flex justify-between gap-2">
-                <span>Deposit jaminan (dikembalikan saat selesai)</span>
-                <span className="font-semibold">{formatRupiah(invoice.deposit)}</span>
-              </div>
-            )}
-            {invoice.denda > 0 && (
-              <div className="flex justify-between gap-2 text-brandred">
-                <span>Denda keterlambatan</span>
-                <span className="font-semibold">{formatRupiah(invoice.denda)}</span>
-              </div>
-            )}
-            {invoice.biaya_kerusakan > 0 && (
-              <div className="flex justify-between gap-2 text-brandred">
-                <span>Biaya kerusakan / penggantian unit</span>
-                <span className="font-semibold">{formatRupiah(invoice.biaya_kerusakan)}</span>
-              </div>
-            )}
 
-            <div className="pt-2 border-t border-pine flex justify-between items-baseline text-base gap-2">
-              <strong className="font-heading uppercase text-lg sm:text-xl">Total tagihan</strong>
-              <strong className="font-heading text-xl sm:text-2xl">
-                {formatRupiah(invoice.total)}
-              </strong>
+              <div className="space-y-1.5 pt-1 text-xs">
+                <div className="flex justify-between gap-3">
+                  <span className="text-[#5c665d]">Penerimaan</span>
+                  <strong className="text-right text-[#1a3326]">
+                    {order.metode_penerimaan === 'ANTAR_KE_LOKASI'
+                      ? 'Antar ke lokasi'
+                      : 'Ambil di toko (Basecamp)'}
+                  </strong>
+                </div>
+                {order.metode_penerimaan === 'ANTAR_KE_LOKASI' && order.alamat_pengantaran && (
+                  <div className="flex justify-between gap-3">
+                    <span className="text-[#5c665d] shrink-0">Alamat antar</span>
+                    <strong className="text-right text-[#1a3326] break-words">
+                      {order.alamat_pengantaran}
+                    </strong>
+                  </div>
+                )}
+                <div className="flex justify-between gap-3">
+                  <span className="text-[#5c665d]">Pembayaran</span>
+                  <strong className="text-right text-[#1a3326]">
+                    {order.opsi_pembayaran === 'QRIS'
+                      ? 'QRIS'
+                      : order.opsi_pembayaran === 'LUNAS'
+                        ? 'Bayar Lunas (100%)'
+                        : 'Bayar DP (50%)'}
+                  </strong>
+                </div>
+                <div className="flex justify-between gap-3">
+                  <span className="text-[#5c665d]">Dokumen jaminan</span>
+                  <strong className="text-right text-[#1a3326]">
+                    {order.jenis_jaminan || 'KTP Asli'}
+                  </strong>
+                </div>
+              </div>
             </div>
-            <div className="flex justify-between text-brandgreen gap-2">
-              <span>Total sudah dibayar</span>
-              <strong>{formatRupiah(invoice.total_dibayar)}</strong>
-            </div>
-            <div className="pt-2 border-t border-pine/20 flex justify-between items-baseline text-base gap-2">
-              <strong className="font-heading uppercase text-lg sm:text-xl">Sisa tagihan</strong>
-              <strong className="font-heading text-xl sm:text-2xl text-brandred">
-                {formatRupiah(invoice.sisa_tagihan)}
-              </strong>
-            </div>
-          </div>
-        </section>
 
-        {/* Riwayat Pembayaran & Bukti Transaksi */}
-        {invoice.payments && invoice.payments.length > 0 && (
-          <section className="py-4 border-t border-pine/15">
-            <h2 className="font-heading font-bold uppercase text-lg mb-2">
-              Riwayat pembayaran & bukti transaksi
-            </h2>
+            <div className="md:col-span-5 p-4 sm:p-5 rounded-xl bg-[#f1ede2] space-y-3 tabular-nums">
+              <span className="text-[10px] font-bold uppercase tracking-[0.14em] text-[#5c665d] block">
+                Detail invoice
+              </span>
+              <div className="space-y-2 text-xs">
+                <div className="flex justify-between gap-3">
+                  <span className="text-[#5c665d]">Kode pesanan</span>
+                  <strong className="text-[#1a3326]">{order.kode}</strong>
+                </div>
+                <div className="flex justify-between gap-3">
+                  <span className="text-[#5c665d]">Tanggal terbit</span>
+                  <strong className="text-[#1a3326]">
+                    {formatTanggalIndo(invoice.tanggal_terbit)}
+                  </strong>
+                </div>
+                <div className="flex justify-between gap-3">
+                  <span className="text-[#5c665d]">Jatuh tempo</span>
+                  <strong className="text-[#1a3326]">
+                    {formatTanggalIndo(invoice.jatuh_tempo)}
+                  </strong>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          {/* Strip Periode Sewa Hijau Sage */}
+          <section className="px-4 sm:px-5 py-3.5 rounded-xl bg-[#e3ece5] flex flex-wrap items-center justify-between gap-3">
+            <div className="inline-flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.14em] text-[#455a4c]">
+              <Calendar className="w-4 h-4 text-[#1b3426] shrink-0" aria-hidden="true" />
+              <span>Periode sewa</span>
+            </div>
+            <div className="inline-flex items-center gap-2.5 text-sm sm:text-base font-extrabold text-[#1a3326] tabular-nums">
+              <span>{formatTanggalIndo(order.tanggal_ambil)}</span>
+              <ArrowRight className="w-4 h-4 text-[#c87d2e] shrink-0" aria-hidden="true" />
+              <span>{formatTanggalIndo(order.tanggal_kembali)}</span>
+            </div>
+            <span className="px-3.5 py-1 rounded-full bg-[#1b3426] text-[#f7f5ef] text-xs font-bold tabular-nums">
+              {order.durasi_hari} hari
+            </span>
+          </section>
+
+          {/* Tabel Daftar Alat */}
+          <section>
             <div className="overflow-x-auto">
-              <table className="w-full text-xs sm:text-sm border-collapse tabular-nums min-w-[360px]">
+              <table className="w-full text-xs sm:text-sm border-collapse min-w-[400px]">
                 <thead>
-                  <tr className="border-b border-pine/15 text-left">
-                    <th className="py-1.5 pr-2">Tanggal</th>
-                    <th className="py-1.5 px-2">Metode</th>
-                    <th className="py-1.5 px-2">Catatan</th>
-                    <th className="py-1.5 px-2">Bukti</th>
-                    <th className="py-1.5 pl-2 text-right">Nominal</th>
+                  <tr className="border-b-2 border-[#1b3426] text-left text-[10px] sm:text-[11px] uppercase tracking-[0.12em] font-bold text-[#5c665d]">
+                    <th className="py-2.5 pr-3">Nama alat</th>
+                    <th className="py-2.5 px-2 text-center">Qty</th>
+                    <th className="py-2.5 px-2 text-right">Harga / hr</th>
+                    <th className="py-2.5 px-2 text-right">Durasi</th>
+                    <th className="py-2.5 pl-3 text-right">Subtotal</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-pine/10">
-                  {invoice.payments.map((p: any) => (
-                    <tr key={p.id}>
-                      <td className="py-2 pr-2">{formatTanggalIndo(p.tanggal)}</td>
-                      <td className="py-2 px-2 font-semibold">{p.metode}</td>
-                      <td className="py-2 px-2 text-pine/80">{p.catatan || '-'}</td>
-                      <td className="py-2 px-2">
-                        {p.bukti_bayar ? (
-                          <button
-                            type="button"
-                            onClick={() => setPreviewProofModal(p.bukti_bayar)}
-                            className="no-print px-2.5 py-1 rounded bg-pine text-offwhite text-[11px] font-bold hover:opacity-90"
-                          >
-                            Lihat bukti
-                          </button>
-                        ) : (
-                          <span className="text-pine/50">-</span>
-                        )}
+                <tbody className="divide-y divide-[#1b3426]/10 tabular-nums">
+                  {invoice.invoice_items?.map((item: any) => (
+                    <tr key={item.id}>
+                      <td className="py-3.5 pr-3 font-bold text-[#1a3326]">{item.deskripsi}</td>
+                      <td className="py-3.5 px-2 text-center text-[#3d4d42]">{item.qty}</td>
+                      <td className="py-3.5 px-2 text-right text-[#3d4d42]">
+                        {formatRupiah(item.harga_satuan)}
                       </td>
-                      <td className="py-2 pl-2 text-right font-bold">{formatRupiah(p.nominal)}</td>
+                      <td className="py-3.5 px-2 text-right text-[#3d4d42]">
+                        {item.jumlah_hari} hari
+                      </td>
+                      <td className="py-3.5 pl-3 text-right font-extrabold text-[#1a3326]">
+                        {formatRupiah(item.jumlah)}
+                      </td>
                     </tr>
                   ))}
                 </tbody>
               </table>
             </div>
           </section>
-        )}
 
-        {/* Syarat & Ketentuan Sewa */}
-        <footer className="mt-6 pt-4 border-t border-pine/20 text-xs text-pine/80">
-          <p className="font-bold uppercase mb-1.5">Syarat dan ketentuan sewa:</p>
-          <div
-            className="rich-doc-content leading-relaxed"
-            dangerouslySetInnerHTML={{
-              __html: normalizeAndSanitizeRichText(settings.syarat_sewa),
-            }}
-          />
+          {/* Informasi Pembayaran & Ringkasan Total */}
+          <section className="pt-2 grid grid-cols-1 md:grid-cols-12 gap-5 items-start">
+            <div className="md:col-span-5 p-4 sm:p-5 rounded-xl bg-[#f1ede2] space-y-2.5">
+              <span className="text-[10px] font-bold uppercase tracking-[0.14em] text-[#5c665d] block">
+                Informasi pembayaran
+              </span>
+              <p className="text-sm font-bold text-[#1a3326] leading-relaxed whitespace-pre-line break-words">
+                {settings.info_rekening || 'Hubungi admin untuk informasi rekening pembayaran.'}
+              </p>
+              <div className="pt-2.5 border-t border-dashed border-[#1b3426]/20">
+                <p className="text-[11px] text-[#5c665d]">
+                  Atau bayar tunai di Basecamp saat pengambilan.
+                </p>
+              </div>
+            </div>
+
+            <div className="md:col-span-7 space-y-2.5 text-xs sm:text-sm tabular-nums">
+              <div className="flex justify-between gap-2 px-1">
+                <span className="text-[#5c665d]">Subtotal sewa</span>
+                <span className="font-bold text-[#1a3326]">{formatRupiah(invoice.subtotal)}</span>
+              </div>
+              {invoice.biaya_antar > 0 && (
+                <div className="flex justify-between gap-2 px-1">
+                  <span className="text-[#5c665d]">Biaya pengantaran</span>
+                  <span className="font-bold text-[#1a3326]">
+                    {formatRupiah(invoice.biaya_antar)}
+                  </span>
+                </div>
+              )}
+              {invoice.diskon > 0 && (
+                <div className="flex justify-between gap-2 px-1 text-[#25663b]">
+                  <span>Potongan diskon</span>
+                  <span className="font-bold">- {formatRupiah(invoice.diskon)}</span>
+                </div>
+              )}
+              {invoice.denda > 0 && (
+                <div className="flex justify-between gap-2 px-1 text-[#b3341f]">
+                  <span>Denda keterlambatan</span>
+                  <span className="font-bold">{formatRupiah(invoice.denda)}</span>
+                </div>
+              )}
+              {invoice.biaya_kerusakan > 0 && (
+                <div className="flex justify-between gap-2 px-1 text-[#b3341f]">
+                  <span>Biaya kerusakan / penggantian unit</span>
+                  <span className="font-bold">{formatRupiah(invoice.biaya_kerusakan)}</span>
+                </div>
+              )}
+
+              {/* Highlight Box Total Tagihan */}
+              <div className="px-5 py-3.5 rounded-xl bg-[#1b3426] text-white flex items-center justify-between gap-3">
+                <span className="text-xs font-bold uppercase tracking-[0.14em] text-[#f7f5ef]/85">
+                  Total tagihan
+                </span>
+                <strong className="font-heading font-extrabold text-2xl sm:text-3xl tracking-wide">
+                  {formatRupiah(invoice.total)}
+                </strong>
+              </div>
+
+              <div className="flex justify-between gap-2 px-1 pt-0.5">
+                <span className="text-[#5c665d]">Total sudah dibayar</span>
+                <strong className="text-[#1a3326]">{formatRupiah(invoice.total_dibayar)}</strong>
+              </div>
+
+              <div className="flex justify-between items-baseline gap-2 px-1 pt-1.5 border-t border-[#1b3426]/10">
+                <strong className="text-xs font-extrabold uppercase tracking-[0.12em] text-[#1a3326]">
+                  Sisa tagihan
+                </strong>
+                <strong
+                  className={`font-heading font-extrabold text-xl sm:text-2xl ${
+                    invoice.sisa_tagihan <= 0 ? 'text-[#25663b]' : 'text-[#b3341f]'
+                  }`}
+                >
+                  {formatRupiah(invoice.sisa_tagihan)}
+                </strong>
+              </div>
+            </div>
+          </section>
+
+          {/* Riwayat Pembayaran & Bukti Transaksi */}
+          {invoice.payments && invoice.payments.length > 0 && (
+            <section className="pt-4 border-t border-[#1b3426]/12">
+              <h2 className="font-heading font-extrabold uppercase text-lg tracking-wide text-[#1a3326] mb-3">
+                Riwayat pembayaran &amp; bukti transaksi
+              </h2>
+              <div className="overflow-x-auto">
+                <table className="w-full text-xs sm:text-sm border-collapse tabular-nums min-w-[420px]">
+                  <thead>
+                    <tr className="border-b border-[#1b3426]/15 text-left text-[10px] sm:text-[11px] uppercase tracking-[0.12em] font-bold text-[#5c665d]">
+                      <th className="py-2 pr-2">Tanggal</th>
+                      <th className="py-2 px-2">Metode</th>
+                      <th className="py-2 px-2">Catatan</th>
+                      <th className="py-2 px-2 text-center">Bukti</th>
+                      <th className="py-2 pl-2 text-right">Nominal</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-[#1b3426]/10">
+                    {invoice.payments.map((p: any) => (
+                      <tr key={p.id}>
+                        <td className="py-3 pr-2 text-[#3d4d42] whitespace-nowrap">
+                          {formatTanggalIndo(p.tanggal)}
+                        </td>
+                        <td className="py-3 px-2 whitespace-nowrap">
+                          <span className="inline-block px-2.5 py-0.5 rounded-full bg-[#f1ede2] text-[#1a3326] text-[11px] font-bold uppercase">
+                            {p.metode}
+                          </span>
+                        </td>
+                        <td className="py-3 px-2 text-[#455a4c] text-xs leading-snug">
+                          {p.catatan || '-'}
+                        </td>
+                        <td className="py-3 px-2 text-center whitespace-nowrap">
+                          {p.bukti_bayar ? (
+                            <button
+                              type="button"
+                              onClick={() => setPreviewProofModal(p.bukti_bayar)}
+                              className="no-print px-3.5 py-1.5 rounded-full bg-[#1b3426] text-[#f7f5ef] text-[11px] font-bold hover:opacity-90 transition-opacity"
+                            >
+                              Lihat bukti
+                            </button>
+                          ) : (
+                            <span className="text-[#5c665d]">-</span>
+                          )}
+                        </td>
+                        <td className="py-3 pl-2 text-right font-extrabold text-[#1a3326] whitespace-nowrap">
+                          {formatRupiah(p.nominal)}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </section>
+          )}
+
+          {/* Syarat & Ketentuan Sewa */}
+          <section className="pt-4 border-t border-[#1b3426]/12">
+            <h2 className="font-heading font-extrabold uppercase text-lg tracking-wide text-[#1a3326] mb-2.5">
+              Syarat dan ketentuan sewa
+            </h2>
+            <div
+              className="rich-doc-content text-xs text-[#3d4d42] leading-relaxed"
+              dangerouslySetInnerHTML={{
+                __html: normalizeAndSanitizeRichText(settings.syarat_sewa),
+              }}
+            />
+          </section>
+        </div>
+
+        {/* Footer Strip Hijau Hutan Gelap */}
+        <footer className="bg-[#1b3426] text-[#f7f5ef]/85 px-6 sm:px-9 py-3.5 flex flex-wrap items-center justify-between gap-2 text-xs">
+          <span>
+            Terima kasih sudah menyewa di {settings.nama_usaha || 'Forest Adventure'}.
+          </span>
+          <span className="font-bold tabular-nums text-[#f7f5ef]">{invoice.nomor}</span>
         </footer>
       </article>
 
