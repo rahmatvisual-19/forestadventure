@@ -4,6 +4,7 @@
   functions = "netlify/functions"
 
 [build.environment]
+  NODE_VERSION = "22"
   SECRETS_SCAN_OMIT_KEYS = "PORT,JWT_SECRET,VITE_API_URL,VITE_SUPABASE_URL,VITE_SUPABASE_PUBLISHABLE_KEY"
 
 [functions]
