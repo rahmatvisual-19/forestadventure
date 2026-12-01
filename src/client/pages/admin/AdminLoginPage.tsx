@@ -1,13 +1,30 @@
 import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
+import { Eye, EyeOff } from 'lucide-react';
 import { apiFetch, setStoredSession } from '../../lib/api';
+
+const REMEMBER_EMAIL_KEY = 'atc_remembered_email';
 
 export function AdminLoginPage() {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
-  const [email, setEmail] = useState('admin@adventuretimecamp.id');
-  const [password, setPassword] = useState('AdminCamp2026!');
+  const [email, setEmail] = useState(() => {
+    try {
+      return localStorage.getItem(REMEMBER_EMAIL_KEY) || 'admin@adventuretimecamp.id';
+    } catch {
+      return 'admin@adventuretimecamp.id';
+    }
+  });
+  const [password, setPassword] = useState(() => {
+    try {
+      return localStorage.getItem(REMEMBER_EMAIL_KEY) ? '' : 'AdminCamp2026!';
+    } catch {
+      return 'AdminCamp2026!';
+    }
+  });
+  const [showPassword, setShowPassword] = useState(false);
+  const [rememberMe, setRememberMe] = useState(true);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -18,10 +35,19 @@ export function AdminLoginPage() {
     try {
       const res = await apiFetch<{ token: string; user: any }>('/api/auth/login', {
         method: 'POST',
-        body: JSON.stringify({ email, password }),
+        body: JSON.stringify({ email, password, remember_me: rememberMe }),
       });
+      try {
+        if (rememberMe) {
+          localStorage.setItem(REMEMBER_EMAIL_KEY, email.trim().toLowerCase());
+        } else {
+          localStorage.removeItem(REMEMBER_EMAIL_KEY);
+        }
+      } catch {
+        // Abaikan jika storage diblokir
+      }
       queryClient.clear();
-      setStoredSession(res.token, res.user);
+      setStoredSession(res.token, res.user, rememberMe);
       navigate('/admin');
     } catch (err: any) {
       setError(err.message || 'Gagal masuk. Periksa email dan kata sandi Anda.');
@@ -107,15 +133,36 @@ export function AdminLoginPage() {
             <label htmlFor="login-password" className="block text-xs font-bold uppercase mb-1">
               Kata sandi
             </label>
-            <input
-              id="login-password"
-              type="password"
-              required
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              className="w-full min-h-[44px] px-3 py-2 rounded bg-white dark:bg-pine-dark border border-pine/30 dark:border-offwhite/30 text-sm"
-            />
+            <div className="relative">
+              <input
+                id="login-password"
+                type={showPassword ? 'text' : 'password'}
+                required
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                className="w-full min-h-[44px] pl-3 pr-11 py-2 rounded bg-white dark:bg-pine-dark border border-pine/30 dark:border-offwhite/30 text-sm"
+              />
+              <button
+                type="button"
+                onClick={() => setShowPassword((prev) => !prev)}
+                aria-label={showPassword ? 'Sembunyikan kata sandi' : 'Lihat kata sandi'}
+                title={showPassword ? 'Sembunyikan kata sandi' : 'Lihat kata sandi'}
+                className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1.5 rounded-md text-pine/65 dark:text-offwhite/70 hover:text-pine dark:hover:text-amber"
+              >
+                {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+              </button>
+            </div>
           </div>
+
+          <label className="flex items-center gap-2.5 cursor-pointer select-none text-xs sm:text-sm font-medium text-pine/85 dark:text-offwhite/85">
+            <input
+              type="checkbox"
+              checked={rememberMe}
+              onChange={(e) => setRememberMe(e.target.checked)}
+              className="w-4 h-4 rounded accent-amber shrink-0"
+            />
+            <span>Ingat saya (tetap masuk hingga 30 hari)</span>
+          </label>
 
           <button
             type="submit"

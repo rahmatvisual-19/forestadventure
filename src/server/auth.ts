@@ -29,8 +29,8 @@ declare global {
   }
 }
 
-export function signToken(user: AuthUserPayload): string {
-  return jwt.sign(user, JWT_SECRET, { expiresIn: '24h' });
+export function signToken(user: AuthUserPayload, expiresIn: '24h' | '30d' = '24h'): string {
+  return jwt.sign(user, JWT_SECRET, { expiresIn });
 }
 
 export function verifyToken(token: string): AuthUserPayload | null {

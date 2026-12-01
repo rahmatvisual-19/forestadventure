@@ -974,7 +974,8 @@ app.post('/api/auth/login', async (req, res) => {
       akses_halaman: effectivePages,
       akses_crud: permMap,
     };
-    const token = signToken(payload);
+    const rememberMe = Boolean(req.body?.remember_me);
+    const token = signToken(payload, rememberMe ? '30d' : '24h');
 
     res.json({ token, user: payload });
   } catch (err) {

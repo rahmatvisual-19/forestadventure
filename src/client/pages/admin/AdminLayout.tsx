@@ -85,8 +85,8 @@ export function AdminLayout() {
     activeUser.akses_halaman && activeUser.akses_halaman.length > 0
       ? activeUser.akses_halaman
       : activeUser.role === 'admin'
-      ? ALL_ADMIN_PAGE_KEYS
-      : DEFAULT_PETUGAS_PAGES;
+        ? ALL_ADMIN_PAGE_KEYS
+        : DEFAULT_PETUGAS_PAGES;
 
   const pendingCount = dashboardPoll.data?.stats?.menunggu_konfirmasi || 0;
 
@@ -99,28 +99,28 @@ export function AdminLayout() {
     badge?: number;
     icon: any;
   }> = [
-    {
-      pageKey: 'dashboard',
-      to: '/admin',
-      label: 'Dashboard',
-      end: true,
-      icon: LayoutGrid,
-    },
-    {
-      pageKey: 'pesanan',
-      to: '/admin/pesanan',
-      label: 'Pesanan',
-      badge: pendingCount,
-      icon: Mail,
-    },
-    { pageKey: 'invoice', to: '/admin/invoice', label: 'Invoice', icon: FileText },
-    { pageKey: 'alat', to: '/admin/alat', label: 'Alat & Stok', icon: Package },
-    { pageKey: 'jual_beli', to: '/admin/jual-beli', label: 'Barang Dijual', icon: ShoppingBag },
-    { pageKey: 'pelanggan', to: '/admin/pelanggan', label: 'Pelanggan', icon: Users },
-    { pageKey: 'laporan', to: '/admin/laporan', label: 'Laporan', icon: BarChart3 },
-    { pageKey: 'pengguna', to: '/admin/pengguna', label: 'Pengguna', icon: Shield },
-    { pageKey: 'pengaturan', to: '/admin/pengaturan', label: 'Pengaturan', icon: Settings },
-  ];
+      {
+        pageKey: 'dashboard',
+        to: '/admin',
+        label: 'Dashboard',
+        end: true,
+        icon: LayoutGrid,
+      },
+      {
+        pageKey: 'pesanan',
+        to: '/admin/pesanan',
+        label: 'Pesanan',
+        badge: pendingCount,
+        icon: Mail,
+      },
+      { pageKey: 'invoice', to: '/admin/invoice', label: 'Invoice', icon: FileText },
+      { pageKey: 'alat', to: '/admin/alat', label: 'Alat & Stok', icon: Package },
+      { pageKey: 'jual_beli', to: '/admin/jual-beli', label: 'Barang Dijual', icon: ShoppingBag },
+      { pageKey: 'pelanggan', to: '/admin/pelanggan', label: 'Pelanggan', icon: Users },
+      { pageKey: 'laporan', to: '/admin/laporan', label: 'Laporan', icon: BarChart3 },
+      { pageKey: 'pengguna', to: '/admin/pengguna', label: 'Pengguna', icon: Shield },
+      { pageKey: 'pengaturan', to: '/admin/pengaturan', label: 'Pengaturan', icon: Settings },
+    ];
 
   const allowedNavItems = navItems.filter((item) => effectivePages.includes(item.pageKey));
   const currentPageKey = getPageKeyFromAdminPath(location.pathname);
@@ -175,10 +175,9 @@ export function AdminLayout() {
                 to={item.to}
                 end={item.end}
                 className={({ isActive }) =>
-                  `min-h-[38px] px-3 py-1.5 rounded-xl flex items-center justify-between text-sm font-semibold transition-colors ${
-                    isActive
-                      ? 'bg-amber text-pine font-bold shadow-sm'
-                      : 'text-offwhite/80 hover:bg-white/[0.06] hover:text-offwhite'
+                  `min-h-[38px] px-3 py-1.5 rounded-xl flex items-center justify-between text-sm font-semibold transition-colors ${isActive
+                    ? 'bg-amber text-pine font-bold shadow-sm'
+                    : 'text-offwhite/80 hover:bg-white/[0.06] hover:text-offwhite'
                   }`
                 }
               >
@@ -298,8 +297,7 @@ export function AdminLayout() {
               to={item.to}
               end={item.end}
               className={({ isActive }) =>
-                `min-h-[42px] px-2.5 py-1 rounded-lg flex flex-col items-center justify-center text-[11px] font-bold shrink-0 relative ${
-                  isActive ? 'bg-amber text-pine' : 'text-offwhite/80'
+                `min-h-[42px] px-2.5 py-1 rounded-lg flex flex-col items-center justify-center text-[11px] font-bold shrink-0 relative ${isActive ? 'bg-amber text-pine' : 'text-offwhite/80'
                 }`
               }
             >
