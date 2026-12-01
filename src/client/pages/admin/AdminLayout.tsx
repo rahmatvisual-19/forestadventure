@@ -1,5 +1,5 @@
 import React, { useEffect } from 'react';
-import { Link, NavLink, Outlet, useNavigate, useLocation } from 'react-router-dom';
+import { Link, NavLink, Navigate, Outlet, useNavigate, useLocation } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   BarChart3,
@@ -20,6 +20,7 @@ import {
   getStoredUser,
   SessionUser,
   setStoredSession,
+  touchSessionActivity,
 } from '../../lib/api';
 import { useTheme } from '../../lib/theme';
 import {
@@ -60,8 +61,31 @@ export function AdminLayout() {
     queryFn: () => apiFetch<{ user: SessionUser }>('/api/auth/me'),
     enabled: Boolean(token && user),
     staleTime: 0,
+    retry: false,
     refetchOnWindowFocus: true,
   });
+
+  // Jika token ditolak server (401/kedaluwarsa), langsung bersihkan sesi & arahkan ke halaman login
+  useEffect(() => {
+    if (meQuery.isError) {
+      clearStoredSession();
+      queryClient.clear();
+      navigate('/admin/login', { replace: true });
+    }
+  }, [meQuery.isError, navigate, queryClient]);
+
+  // Catat aktivitas admin agar sesi idle otomatis habis jika lama tidak dipakai
+  useEffect(() => {
+    if (!token || !user) return;
+    touchSessionActivity();
+    const onActivity = () => touchSessionActivity();
+    window.addEventListener('pointerdown', onActivity, { passive: true });
+    window.addEventListener('keydown', onActivity, { passive: true });
+    return () => {
+      window.removeEventListener('pointerdown', onActivity);
+      window.removeEventListener('keydown', onActivity);
+    };
+  }, [token, user?.id, location.pathname]);
 
   useEffect(() => {
     if (token && user && meQuery.data?.user && meQuery.data.user.id === user.id) {
@@ -72,14 +96,26 @@ export function AdminLayout() {
   const dashboardPoll = useQuery({
     queryKey: ['admin-badge-poll'],
     queryFn: () => apiFetch<{ menunggu_konfirmasi: number }>('/api/admin/badge'),
-    enabled: Boolean(token && user),
+    enabled: Boolean(token && user && meQuery.data?.user),
     staleTime: 15_000,
     refetchInterval: 30_000,
     refetchIntervalInBackground: false,
   });
 
-  if (!token || !user) {
-    return null;
+  if (!token || !user || meQuery.isError) {
+    return <Navigate to="/admin/login" replace />;
+  }
+
+  // Jangan tampilkan dashboard sebelum sesi diverifikasi oleh server
+  if (meQuery.isPending && !meQuery.data?.user) {
+    return (
+      <div className="min-h-screen flex flex-col items-center justify-center gap-3 bg-pine text-offwhite p-6">
+        <div className="w-8 h-8 rounded-full border-4 border-offwhite/20 border-t-amber animate-spin" />
+        <p className="text-xs font-bold uppercase tracking-wider text-offwhite/80">
+          Memverifikasi sesi admin...
+        </p>
+      </div>
+    );
   }
 
   const activeUser = meQuery.data?.user || user;
