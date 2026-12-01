@@ -85,10 +85,40 @@ export class CloudStorageStubProvider implements StorageProvider {
   }
 }
 
+/**
+ * Penyimpanan inline Data URL (base64) agar upload foto tetap berfungsi di lingkungan serverless
+ * (seperti Netlify Functions) yang memiliki filesystem read-only.
+ */
+export class DataUrlStorageProvider implements StorageProvider {
+  async saveImage(file: UploadedFilePayload): Promise<{ url: string; filename: string }> {
+    const ext = ALLOWED_MIME_TO_EXT[file.mimetype];
+    if (!ext) {
+      throw new ApiError(400, 'Tipe file tidak didukung. Gunakan JPG, PNG, atau WEBP.');
+    }
+    if (file.size > MAX_IMAGE_SIZE_BYTES) {
+      throw new ApiError(400, 'Ukuran foto melebihi batas maksimal 2 MB.');
+    }
+
+    const filename = `${crypto.randomUUID()}${ext}`;
+    const base64 = file.buffer.toString('base64');
+    return {
+      filename,
+      url: `data:${file.mimetype};base64,${base64}`,
+    };
+  }
+
+  async deleteImage(_url: string): Promise<void> {
+    return;
+  }
+}
+
 export function getStorageProvider(): StorageProvider {
-  const mode = (process.env.STORAGE_PROVIDER || 'local').toLowerCase();
+  const mode = (process.env.STORAGE_PROVIDER || '').toLowerCase();
   if (mode === 's3' || mode === 'cloudinary') {
     return new CloudStorageStubProvider();
+  }
+  if (mode === 'dataurl' || process.env.NETLIFY === 'true' || Boolean(process.env.AWS_LAMBDA_FUNCTION_NAME)) {
+    return new DataUrlStorageProvider();
   }
   return new LocalDiskStorageProvider();
 }

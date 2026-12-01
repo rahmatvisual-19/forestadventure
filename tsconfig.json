@@ -17,5 +17,5 @@
     "noFallthroughCasesInSwitch": true,
     "esModuleInterop": true
   },
-  "include": ["src", "prisma", "tests"]
+  "include": ["src", "prisma", "tests", "netlify"]
 }
