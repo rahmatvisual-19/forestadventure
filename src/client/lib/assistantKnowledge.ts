@@ -41,7 +41,7 @@ export interface AssistantContext {
 
 export interface AssistantAction {
   label: string;
-  type: 'route' | 'external' | 'prompt';
+  type: 'route' | 'external' | 'prompt' | 'tour';
   target: string;
 }
 
@@ -50,7 +50,8 @@ export interface AssistantReply {
   actions?: AssistantAction[];
 }
 
-export const QUICK_TOPICS: Array<{ label: string; prompt: string }> = [
+export const QUICK_TOPICS: Array<{ label: string; prompt: string; startTour?: boolean }> = [
+  { label: 'Tutorial Klik-per-Klik', prompt: 'Mulai tutorial interaktif website ini', startTour: true },
   { label: 'Kenalkan Semua Fitur', prompt: 'Kenalkan semua fitur website ini secara detail' },
   { label: 'Cara Sewa & Diskon', prompt: 'Bagaimana cara sewa dan diskon multi-hari?' },
   { label: 'Cek Harga Alat', prompt: 'Daftar harga sewa alat dan stok tersedia' },
@@ -133,10 +134,10 @@ export function buildWelcomeMessage(ctx: AssistantContext): AssistantReply {
   return {
     text:
       `Halo! Saya **Asisten Pintar ${storeName}**.\n\n` +
-      `Saya terhubung langsung ke data live toko untuk membantu Anda mengenal semua fitur website, mengecek harga & stok alat sewa, barang jual beli, cara bayar Lunas/DP 50%, hingga melacak pesanan & invoice.\n\n` +
-      `Silakan pilih topik cepat di bawah atau ketik pertanyaan Anda langsung (contoh: *"harga tenda"*, *"apakah ada deposit?"*, atau *"cara antar ke lokasi"*).`,
+      `Saya bisa memandu Anda secara **interaktif klik-per-klik** menggunakan website ini dari awal sampai akhir, sekaligus menjawab pertanyaan seputar harga & stok alat live, barang jual beli, DP 50% / Lunas, hingga cek pesanan & invoice.\n\n` +
+      `Klik tombol **Mulai Tutorial Interaktif** di bawah untuk tur panduan langsung, atau ketik pertanyaan Anda!`,
     actions: [
-      { label: 'Kenalkan Semua Fitur', type: 'prompt', target: 'Kenalkan semua fitur website ini secara detail' },
+      { label: 'Mulai Tutorial Interaktif', type: 'tour', target: '0' },
       { label: 'Lihat Katalog Sewa', type: 'route', target: '/katalog' },
     ],
   };
@@ -149,6 +150,38 @@ export function generateAssistantReply(rawInput: string, ctx: AssistantContext):
 
   if (!q) {
     return buildWelcomeMessage(ctx);
+  }
+
+  // 0. Permintaan Tutorial Interaktif Klik-per-Klik
+  if (
+    includesAny(q, [
+      'tutorial',
+      'tur interaktif',
+      'mulai tur',
+      'klik per klik',
+      'cara pakai',
+      'cara menggunakan',
+      'panduan interaktif',
+      'ajarin',
+      'ajari',
+    ])
+  ) {
+    return {
+      text:
+        `Siap! Saya sudah menyiapkan **Tutorial Interaktif Klik-per-Klik (8 Langkah)** yang akan langsung menyorot tombol dan halaman penting dari awal sampai akhir:\n\n` +
+        `1. Beranda & Navigasi Utama\n` +
+        `2. Pilih Tanggal & Cari Alat di Katalog\n` +
+        `3. Cek Stok Live, Diskon Multi-Hari & Tambah Alat\n` +
+        `4. Atur Keranjang & Durasi Sewa\n` +
+        `5. Checkout, Bayar Lunas 100% / DP 50% & QRIS\n` +
+        `6. Bursa Jual Beli Baru & Bekas\n` +
+        `7. Cek Status Pesanan & Cetak Invoice PDF\n` +
+        `8. Bantuan Cepat Asisten\n\n` +
+        `Klik tombol di bawah untuk langsung memulai!`,
+      actions: [
+        { label: 'Mulai Tutorial Interaktif', type: 'tour', target: '0' },
+      ],
+    };
   }
 
   // 1. Pengenalan semua fitur website secara detail
@@ -176,15 +209,16 @@ export function generateAssistantReply(rawInput: string, ctx: AssistantContext):
         `Klik tombol Keranjang di kanan atas untuk mengubah jumlah unit, mengatur Tanggal Ambil, dan memilih durasi sewa (preset cepat 1/2/3/5/7 hari atau tombol -/+).\n\n` +
         `4. **Checkout Fleksibel (Lunas 100% atau DP 50%)**\n` +
         `Pilih ambil langsung di toko (Gratis) atau diantar ke lokasi, bayar via QRIS otomatis atau Transfer Bank, lalu unggah bukti bayar. Stok langsung terkunci dan konfirmasi WhatsApp terbuka otomatis.\n\n` +
-        `5. **Bursa Jual Beli (/jual-beli)**\n` +
+        `5. **Bursa Jual Beli (/marketplace)**\n` +
         `Jual beli perlengkapan outdoor kondisi Baru maupun Bekas berkualitas dengan filter kategori, kondisi, rentang harga, detail foto produk, dan tombol langsung Beli via WhatsApp.\n\n` +
         `6. **Cek Pesanan & Invoice Resmi (/cek-pesanan)**\n` +
         `Lacak status pesanan kapan saja menggunakan Kode Pesanan atau Nomor WhatsApp, serta buka dan cetak Invoice resmi dalam format siap simpan/PDF.\n\n` +
         `7. **Mode Tampilan Gelap/Terang**\n` +
         `Tersedia tombol pengatur tema (Terang, Gelap, atau Otomatis) di bagian navigasi atas.`,
       actions: [
+        { label: 'Mulai Tutorial Interaktif', type: 'tour', target: '0' },
         { label: 'Buka Katalog Sewa', type: 'route', target: '/katalog' },
-        { label: 'Buka Jual Beli', type: 'route', target: '/jual-beli' },
+        { label: 'Buka Jual Beli', type: 'route', target: '/marketplace' },
         { label: 'Cek Pesanan', type: 'route', target: '/cek-pesanan' },
       ],
     };
@@ -510,7 +544,7 @@ export function generateAssistantReply(rawInput: string, ctx: AssistantContext):
           ? `\n\n**Produk Tersedia (${mpList.length} item):**\n${preview}${mpList.length > 5 ? '\n...dan lainnya di halaman Jual Beli.' : ''}`
           : '\n\nSaat ini belum ada produk yang cocok. Silakan cek halaman Jual Beli atau tanya stok terbaru ke admin WA.'),
       actions: [
-        { label: 'Buka Halaman Jual Beli', type: 'route', target: '/jual-beli' },
+        { label: 'Buka Halaman Jual Beli', type: 'route', target: '/marketplace' },
         ...(waUrl ? [{ label: 'Tanya Admin WA', type: 'external' as const, target: waUrl }] : []),
       ],
     };
@@ -537,7 +571,7 @@ export function generateAssistantReply(rawInput: string, ctx: AssistantContext):
       actions: [
         { label: 'Pilih di Katalog', type: 'route', target: '/katalog' },
         ...(matchedMarketplace.length > 0
-          ? [{ label: 'Lihat di Jual Beli', type: 'route' as const, target: '/jual-beli' }]
+          ? [{ label: 'Lihat di Jual Beli', type: 'route' as const, target: '/marketplace' }]
           : []),
       ],
     };
@@ -547,7 +581,7 @@ export function generateAssistantReply(rawInput: string, ctx: AssistantContext):
     const lines = matchedMarketplace.slice(0, 5).map(formatMarketplaceLine).join('\n');
     return {
       text: `Produk berikut ditemukan di **Bursa Jual Beli**:\n\n${lines}`,
-      actions: [{ label: 'Buka Jual Beli', type: 'route', target: '/jual-beli' }],
+      actions: [{ label: 'Buka Jual Beli', type: 'route', target: '/marketplace' }],
     };
   }
 

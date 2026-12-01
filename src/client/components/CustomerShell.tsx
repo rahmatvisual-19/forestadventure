@@ -648,14 +648,14 @@ export function CustomerShell({ children }: { children: React.ReactNode }) {
     const origin = typeof window !== 'undefined' ? window.location.origin : '';
     const invoiceUrl = inv
       ? `${origin}/invoice/${encodeURIComponent(inv.nomor)}?token=${encodeURIComponent(
-          inv.token_publik
-        )}`
+        inv.token_publik
+      )}`
       : '';
     const storeName = publicSettingsQuery.data?.nama_usaha || 'Forest Adventure';
     const itemsSummary = Array.isArray(orderObj.order_items)
       ? orderObj.order_items
-          .map((oi: any) => `- ${oi.item?.nama || oi.nama || 'Alat'} (${oi.qty} unit)`)
-          .join('\n')
+        .map((oi: any) => `- ${oi.item?.nama || oi.nama || 'Alat'} (${oi.qty} unit)`)
+        .join('\n')
       : '';
     const lines = [
       `Halo Admin *${storeName}*, saya baru saja membuat pesanan sewa dan mengunggah bukti pembayaran QRIS.`,
@@ -667,10 +667,9 @@ export function CustomerShell({ children }: { children: React.ReactNode }) {
       `Jadwal Sewa: ${formatTanggalIndo(orderObj.tanggal_ambil)} s/d ${formatTanggalIndo(
         orderObj.tanggal_kembali
       )} (${orderObj.durasi_hari} hari)`,
-      `Metode: ${
-        orderObj.metode_penerimaan === 'ANTAR_KE_LOKASI'
-          ? `Antar ke Lokasi (${orderObj.alamat_pengantaran || '-'})`
-          : 'Ambil di Toko (Basecamp)'
+      `Metode: ${orderObj.metode_penerimaan === 'ANTAR_KE_LOKASI'
+        ? `Antar ke Lokasi (${orderObj.alamat_pengantaran || '-'})`
+        : 'Ambil di Toko (Basecamp)'
       }`,
       inv ? `Total Biaya Sewa: *${formatRupiah(inv.total)}*` : '',
       orderObj.opsi_pembayaran === 'DP' && inv
@@ -785,7 +784,10 @@ export function CustomerShell({ children }: { children: React.ReactNode }) {
       </a>
 
       {/* Header Sticky Responsif */}
-      <header className="sticky top-0 z-30 bg-pine text-offwhite border-b border-offwhite/15">
+      <header
+        data-tour="nav-main"
+        className="sticky top-0 z-30 bg-pine text-offwhite border-b border-offwhite/15"
+      >
         <div className="max-w-7xl mx-auto px-3 sm:px-6 h-16 flex items-center justify-between gap-2">
           <Link to="/" className="flex items-center gap-2.5 min-w-0 group">
             <img
@@ -877,6 +879,7 @@ export function CustomerShell({ children }: { children: React.ReactNode }) {
 
             <button
               type="button"
+              data-tour="nav-cart"
               onClick={() => setIsCartOpen(true)}
               className="min-h-[44px] px-3 sm:px-4 py-2 rounded-[var(--comp-btn-radius)] bg-amber text-pine font-bold text-xs sm:text-sm inline-flex items-center gap-1.5 hover:bg-amber-dark transition-colors"
               aria-label={`Buka keranjang sewa (${totalCartItems} item)`}
@@ -915,8 +918,7 @@ export function CustomerShell({ children }: { children: React.ReactNode }) {
               to="/"
               end
               className={({ isActive }) =>
-                `block min-h-[44px] px-3 py-2.5 rounded text-sm font-bold flex items-center ${
-                  isActive ? 'bg-amber text-pine' : 'text-offwhite hover:bg-pine-light'
+                `block min-h-[44px] px-3 py-2.5 rounded text-sm font-bold flex items-center ${isActive ? 'bg-amber text-pine' : 'text-offwhite hover:bg-pine-light'
                 }`
               }
             >
@@ -925,8 +927,7 @@ export function CustomerShell({ children }: { children: React.ReactNode }) {
             <NavLink
               to="/katalog"
               className={({ isActive }) =>
-                `block min-h-[44px] px-3 py-2.5 rounded text-sm font-bold flex items-center ${
-                  isActive ? 'bg-amber text-pine' : 'text-offwhite hover:bg-pine-light'
+                `block min-h-[44px] px-3 py-2.5 rounded text-sm font-bold flex items-center ${isActive ? 'bg-amber text-pine' : 'text-offwhite hover:bg-pine-light'
                 }`
               }
             >
@@ -935,8 +936,7 @@ export function CustomerShell({ children }: { children: React.ReactNode }) {
             <NavLink
               to="/marketplace"
               className={({ isActive }) =>
-                `block min-h-[44px] px-3 py-2.5 rounded text-sm font-bold flex items-center ${
-                  isActive ? 'bg-amber text-pine' : 'text-offwhite hover:bg-pine-light'
+                `block min-h-[44px] px-3 py-2.5 rounded text-sm font-bold flex items-center ${isActive ? 'bg-amber text-pine' : 'text-offwhite hover:bg-pine-light'
                 }`
               }
             >
@@ -951,8 +951,7 @@ export function CustomerShell({ children }: { children: React.ReactNode }) {
             <NavLink
               to="/cek-pesanan"
               className={({ isActive }) =>
-                `block min-h-[44px] px-3 py-2.5 rounded text-sm font-bold flex items-center ${
-                  isActive ? 'bg-amber text-pine' : 'text-offwhite hover:bg-pine-light'
+                `block min-h-[44px] px-3 py-2.5 rounded text-sm font-bold flex items-center ${isActive ? 'bg-amber text-pine' : 'text-offwhite hover:bg-pine-light'
                 }`
               }
             >
@@ -1318,8 +1317,8 @@ export function CustomerShell({ children }: { children: React.ReactNode }) {
                       /^https?:\/\//i.test(publicSettingsQuery.data.instagram_url.trim())
                         ? publicSettingsQuery.data.instagram_url.trim()
                         : `https://instagram.com/${publicSettingsQuery.data.instagram_url
-                            .trim()
-                            .replace(/^@/, '')}`
+                          .trim()
+                          .replace(/^@/, '')}`
                     }
                     target="_blank"
                     rel="noopener noreferrer"
@@ -1537,11 +1536,10 @@ export function CustomerShell({ children }: { children: React.ReactNode }) {
                             key={d}
                             type="button"
                             onClick={() => handleDurasiChange(d)}
-                            className={`px-2 py-1 rounded text-[11px] font-bold tabular-nums transition-colors ${
-                              durasiHari === d
+                            className={`px-2 py-1 rounded text-[11px] font-bold tabular-nums transition-colors ${durasiHari === d
                                 ? 'bg-amber text-pine'
                                 : 'bg-offwhite dark:bg-pine-dark border border-pine/20 dark:border-offwhite/20 text-pine/80 dark:text-offwhite/80 hover:border-amber'
-                            }`}
+                              }`}
                           >
                             {d} hr
                           </button>
@@ -1674,11 +1672,10 @@ export function CustomerShell({ children }: { children: React.ReactNode }) {
                       </span>
                       <div className="grid grid-cols-1 gap-2">
                         <label
-                          className={`flex items-center gap-2.5 p-2.5 rounded border cursor-pointer text-xs font-semibold transition-colors ${
-                            metodePenerimaan === 'AMBIL_DI_TOKO'
+                          className={`flex items-center gap-2.5 p-2.5 rounded border cursor-pointer text-xs font-semibold transition-colors ${metodePenerimaan === 'AMBIL_DI_TOKO'
                               ? 'bg-amber/15 border-amber'
                               : 'bg-offwhite dark:bg-pine-dark border-pine/25 dark:border-offwhite/25'
-                          }`}
+                            }`}
                         >
                           <input
                             type="radio"
@@ -1693,11 +1690,10 @@ export function CustomerShell({ children }: { children: React.ReactNode }) {
                           <span>Ambil di toko (Basecamp)</span>
                         </label>
                         <label
-                          className={`flex items-center gap-2.5 p-2.5 rounded border cursor-pointer text-xs font-semibold transition-colors ${
-                            metodePenerimaan === 'ANTAR_KE_LOKASI'
+                          className={`flex items-center gap-2.5 p-2.5 rounded border cursor-pointer text-xs font-semibold transition-colors ${metodePenerimaan === 'ANTAR_KE_LOKASI'
                               ? 'bg-amber/15 border-amber'
                               : 'bg-offwhite dark:bg-pine-dark border-pine/25 dark:border-offwhite/25'
-                          }`}
+                            }`}
                         >
                           <input
                             type="radio"
@@ -2081,11 +2077,10 @@ export function CustomerShell({ children }: { children: React.ReactNode }) {
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                   <label
-                    className={`flex items-start gap-2.5 p-2.5 rounded border cursor-pointer transition-colors ${
-                      checkoutOpsiPembayaran === 'LUNAS'
+                    className={`flex items-start gap-2.5 p-2.5 rounded border cursor-pointer transition-colors ${checkoutOpsiPembayaran === 'LUNAS'
                         ? 'bg-amber/15 border-amber'
                         : 'bg-offwhite dark:bg-pine-dark border-pine/25 dark:border-offwhite/20'
-                    }`}
+                      }`}
                   >
                     <input
                       type="radio"
@@ -2102,11 +2097,10 @@ export function CustomerShell({ children }: { children: React.ReactNode }) {
                   </label>
 
                   <label
-                    className={`flex items-start gap-2.5 p-2.5 rounded border cursor-pointer transition-colors ${
-                      checkoutOpsiPembayaran === 'DP'
+                    className={`flex items-start gap-2.5 p-2.5 rounded border cursor-pointer transition-colors ${checkoutOpsiPembayaran === 'DP'
                         ? 'bg-amber/15 border-amber'
                         : 'bg-offwhite dark:bg-pine-dark border-pine/25 dark:border-offwhite/20'
-                    }`}
+                      }`}
                   >
                     <input
                       type="radio"

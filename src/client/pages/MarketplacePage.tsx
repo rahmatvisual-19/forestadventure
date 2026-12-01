@@ -171,7 +171,10 @@ export function MarketplacePage() {
 
         {/* Bar Pencarian & Filter */}
         <section className="space-y-5">
-          <div className="p-4 rounded-xl bg-offwhite-card dark:bg-pine-surface border border-pine/15 dark:border-offwhite/15 space-y-3">
+          <div
+            data-tour="marketplace-section"
+            className="p-4 rounded-xl bg-offwhite-card dark:bg-pine-surface border border-pine/15 dark:border-offwhite/15 space-y-3"
+          >
             <div className="grid grid-cols-1 md:grid-cols-12 gap-3">
               <div className="md:col-span-5 relative">
                 <label htmlFor="mp-search" className="sr-only">

@@ -3,12 +3,14 @@ import { useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import {
   Bot,
+  Compass,
   ExternalLink,
   RotateCcw,
   Send,
   X,
   ArrowRight,
 } from 'lucide-react';
+import { useGuidedTour } from './GuidedTour';
 import { CatalogItemDTO } from '../../shared/types';
 import { apiFetch } from '../lib/api';
 import { readFastCache, writeFastCache } from '../lib/fastCache';
@@ -93,6 +95,7 @@ export function SmartAssistantWidget({
   hidden = false,
 }: SmartAssistantWidgetProps) {
   const navigate = useNavigate();
+  const { startTour } = useGuidedTour();
   const { tanggalAmbil, tanggalKembali, durasiHari, cart } = useCart();
   const totalCartUnits = useMemo(
     () => cart.reduce((sum, item) => sum + item.qty, 0),
@@ -223,7 +226,11 @@ export function SmartAssistantWidget({
   };
 
   const handleActionClick = (action: AssistantAction) => {
-    if (action.type === 'route') {
+    if (action.type === 'tour') {
+      const startIdx = Number(action.target) || 0;
+      setIsOpen(false);
+      startTour(startIdx);
+    } else if (action.type === 'route') {
       setIsOpen(false);
       navigate(action.target);
     } else if (action.type === 'prompt') {
@@ -241,6 +248,7 @@ export function SmartAssistantWidget({
       {!isOpen && (
         <button
           type="button"
+          data-tour="assistant-launcher"
           onClick={() => setIsOpen(true)}
           title={`Buka Asisten Pintar ${storeName}`}
           aria-label={`Buka Asisten Pintar ${storeName}`}
@@ -338,8 +346,13 @@ export function SmartAssistantWidget({
                           key={idx}
                           type="button"
                           onClick={() => handleActionClick(act)}
-                          className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-pine/25 dark:border-amber/40 bg-offwhite-card dark:bg-pine-surface hover:bg-pine hover:text-offwhite dark:hover:bg-amber dark:hover:text-pine text-[11px] font-bold transition-colors"
+                          className={
+                            act.type === 'tour'
+                              ? 'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-amber text-pine hover:bg-amber/90 text-[11px] font-extrabold shadow-sm transition-colors'
+                              : 'inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-pine/25 dark:border-amber/40 bg-offwhite-card dark:bg-pine-surface hover:bg-pine hover:text-offwhite dark:hover:bg-amber dark:hover:text-pine text-[11px] font-bold transition-colors'
+                          }
                         >
+                          {act.type === 'tour' && <Compass className="w-3.5 h-3.5 shrink-0" />}
                           <span>{act.label}</span>
                           <ArrowRight className="w-3 h-3 shrink-0" />
                         </button>
@@ -359,10 +372,22 @@ export function SmartAssistantWidget({
                 <button
                   key={topic.label}
                   type="button"
-                  onClick={() => handleSend(topic.prompt)}
-                  className="shrink-0 px-2.5 py-1.5 rounded-full border border-pine/20 dark:border-offwhite/20 bg-offwhite dark:bg-pine-dark hover:bg-pine hover:text-offwhite dark:hover:bg-amber dark:hover:text-pine text-[11px] font-bold transition-colors"
+                  onClick={() => {
+                    if (topic.startTour) {
+                      setIsOpen(false);
+                      startTour(0);
+                    } else {
+                      handleSend(topic.prompt);
+                    }
+                  }}
+                  className={
+                    topic.startTour
+                      ? 'shrink-0 px-2.5 py-1.5 rounded-full bg-amber text-pine hover:bg-amber/90 text-[11px] font-extrabold inline-flex items-center gap-1 transition-colors'
+                      : 'shrink-0 px-2.5 py-1.5 rounded-full border border-pine/20 dark:border-offwhite/20 bg-offwhite dark:bg-pine-dark hover:bg-pine hover:text-offwhite dark:hover:bg-amber dark:hover:text-pine text-[11px] font-bold transition-colors'
+                  }
                 >
-                  {topic.label}
+                  {topic.startTour && <Compass className="w-3 h-3 shrink-0" />}
+                  <span>{topic.label}</span>
                 </button>
               ))}
             </div>

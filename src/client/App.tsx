@@ -2,6 +2,7 @@ import React, { Suspense, lazy } from 'react';
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { CartProvider } from './lib/cart';
 import { GlobalLoadingBar } from './components/ui';
+import { GuidedTourProvider } from './components/GuidedTour';
 import { LandingPage } from './pages/LandingPage';
 
 // Lazy-load halaman katalog, marketplace, & seluruh panel admin agar initial bundle tetap ringan
@@ -68,8 +69,9 @@ export function App() {
     <CartProvider>
       <GlobalLoadingBar />
       <BrowserRouter>
-        <Suspense fallback={<RouteLoadingFallback />}>
-          <Routes>
+        <GuidedTourProvider>
+          <Suspense fallback={<RouteLoadingFallback />}>
+            <Routes>
             <Route path="/" element={<LandingPage />} />
             <Route path="/katalog" element={<CatalogPage />} />
             <Route path="/marketplace" element={<MarketplacePage />} />
@@ -89,8 +91,9 @@ export function App() {
               <Route path="pengaturan" element={<AdminSettingsPage />} />
             </Route>
             <Route path="*" element={<Navigate to="/" replace />} />
-          </Routes>
-        </Suspense>
+            </Routes>
+          </Suspense>
+        </GuidedTourProvider>
       </BrowserRouter>
     </CartProvider>
   );

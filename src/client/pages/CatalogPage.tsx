@@ -414,6 +414,7 @@ export function CatalogPage() {
               return (
                 <article
                   key={item.id}
+                  data-tour={idx === 0 ? 'catalog-card' : undefined}
                   className="flex flex-col rounded-lg bg-offwhite-card dark:bg-pine-surface border border-pine/15 dark:border-offwhite/15 overflow-hidden min-w-0"
                 >
                   <div className="relative">

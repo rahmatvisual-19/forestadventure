@@ -209,6 +209,7 @@ export function OrderCheckPage() {
         </div>
 
         <form
+          data-tour="order-check-form"
           onSubmit={handleSubmit}
           className="mt-4 sm:mt-5 p-4 sm:p-5 rounded bg-offwhite-card dark:bg-pine-surface border border-pine/15 dark:border-offwhite/15 grid grid-cols-1 sm:grid-cols-12 gap-3.5 sm:gap-4 items-end"
         >
