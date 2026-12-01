@@ -1,5 +1,5 @@
 [build]
-  command = "([ -f node_modules/@prisma/client/runtime/query_engine_bg.postgresql.wasm-base64.js ] || npm ci) && npx prisma generate && npm run build"
+  command = "([ -f node_modules/@prisma/client/runtime/query_engine_bg.postgresql.wasm-base64.js ] || npm install --no-audit --no-fund) && npx prisma generate && npm run build"
   publish = "dist"
   functions = "netlify/functions"
 
