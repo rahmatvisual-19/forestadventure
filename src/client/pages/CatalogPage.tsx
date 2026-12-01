@@ -2,7 +2,7 @@ import React, { useState, useEffect, useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { apiFetch } from '../lib/api';
 import { readFastCache, writeFastCache } from '../lib/fastCache';
-import { SkeletonCard } from '../components/ui';
+import { ResponsivePagination, SkeletonCard, useResponsivePageSize } from '../components/ui';
 import { formatRupiah, formatTanggalIndo } from '../lib/format';
 import {
   addDaysToDateString,
@@ -34,6 +34,8 @@ export function CatalogPage() {
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [sortBy, setSortBy] = useState<'rekomendasi' | 'termurah' | 'termahal'>('rekomendasi');
   const [isMobileDateOpen, setIsMobileDateOpen] = useState(false);
+  const { pageSize } = useResponsivePageSize({ mobile: 6, tablet: 9, desktop: 12 });
+  const [currentPage, setCurrentPage] = useState(1);
 
   const catalogCacheKey = `catalog:${tanggalAmbil}:${tanggalKembali}`;
   const catalogQuery = useQuery({
@@ -97,6 +99,25 @@ export function CatalogPage() {
     }
     return list;
   }, [catalogItems, selectedCategory, searchQuery, sortBy]);
+
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [selectedCategory, searchQuery, sortBy, pageSize]);
+
+  const totalPages = Math.max(1, Math.ceil(filteredItems.length / pageSize));
+  const safePage = Math.min(currentPage, totalPages);
+  const paginatedItems = useMemo(() => {
+    const start = (safePage - 1) * pageSize;
+    return filteredItems.slice(start, start + pageSize);
+  }, [filteredItems, safePage, pageSize]);
+
+  const handlePageChange = (nextPage: number) => {
+    setCurrentPage(nextPage);
+    const el = document.getElementById('katalog');
+    if (el) {
+      el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+  };
 
   return (
     <CustomerShell>
@@ -329,7 +350,7 @@ export function CatalogPage() {
         {/* Loading State */}
         {catalogQuery.isLoading && (
           <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-2.5 sm:gap-4 lg:gap-6">
-            {Array.from({ length: 8 }).map((_, idx) => (
+            {Array.from({ length: pageSize }).map((_, idx) => (
               <SkeletonCard key={idx} />
             ))}
           </div>
@@ -382,8 +403,9 @@ export function CatalogPage() {
 
         {/* Product Grid: Mobile 2 kolom, Tablet 3 kolom, Desktop 4 kolom */}
         {!catalogQuery.isLoading && !catalogQuery.isError && filteredItems.length > 0 && (
-          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-2.5 sm:gap-4 lg:gap-6">
-            {filteredItems.map((item, idx) => {
+          <>
+            <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-2.5 sm:gap-4 lg:gap-6">
+              {paginatedItems.map((item, idx) => {
               const inCartQty = cart.find((c) => c.item_id === item.id)?.qty || 0;
               const isOut = item.stok_tersedia <= 0;
               const isLowStock = item.stok_tersedia > 0 && item.stok_tersedia <= 3;
@@ -498,7 +520,16 @@ export function CatalogPage() {
                 </article>
               );
             })}
-          </div>
+            </div>
+            <ResponsivePagination
+              page={safePage}
+              totalPages={totalPages}
+              totalItems={filteredItems.length}
+              pageSize={pageSize}
+              itemLabel="alat"
+              onPageChange={handlePageChange}
+            />
+          </>
         )}
       </section>
     </CustomerShell>

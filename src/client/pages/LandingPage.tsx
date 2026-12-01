@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { CustomerShell } from '../components/CustomerShell';
 import { EquipmentIllustration } from '../components/EquipmentIllustration';
-import { SkeletonCard } from '../components/ui';
+import { SkeletonCard, useResponsivePageSize } from '../components/ui';
 import { apiFetch } from '../lib/api';
 import { readFastCache, writeFastCache } from '../lib/fastCache';
 import { useCart } from '../lib/cart';
@@ -71,9 +71,14 @@ export function LandingPage() {
     (publicSettingsQuery.data?.cara_sewa_judul || '').trim() || DEFAULT_HOW_TO_RENT_TITLE;
   const howToRentSteps = parseHowToRentSteps(publicSettingsQuery.data?.cara_sewa_steps);
 
+  const { pageSize: previewCount } = useResponsivePageSize({
+    mobile: 4,
+    tablet: 6,
+    desktop: 4,
+  });
   const allItems = catalogQuery.data?.items || [];
-  // Ambil 4 produk pilihan dari kategori berbeda untuk preview di Landing Page
-  const previewItems = allItems.slice(0, 4);
+  // Jumlah preview menyesuaikan kolom grid agar baris selalu penuh (mobile 2x2, tablet 3x2, desktop 4x1)
+  const previewItems = allItems.slice(0, previewCount);
 
   return (
     <CustomerShell>
@@ -184,7 +189,7 @@ export function LandingPage() {
 
         {catalogQuery.isLoading ? (
           <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-2.5 sm:gap-4 lg:gap-6">
-            {Array.from({ length: 4 }).map((_, idx) => (
+            {Array.from({ length: previewCount }).map((_, idx) => (
               <SkeletonCard key={idx} />
             ))}
           </div>

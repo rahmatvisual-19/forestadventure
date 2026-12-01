@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { MessageCircle, Package, Search, Tag } from 'lucide-react';
 import { CustomerShell } from '../components/CustomerShell';
+import { ResponsivePagination, useResponsivePageSize } from '../components/ui';
 import { formatRupiah } from '../lib/format';
 import { readFastCache, writeFastCache } from '../lib/fastCache';
 import { MpCategory, mpFetch, MpProduct } from '../components/marketplace/marketplaceApi';
@@ -35,6 +36,7 @@ export function MarketplacePage() {
   const [sortBy, setSortBy] = useState<
     'terbaru' | 'harga_terendah' | 'harga_tertinggi' | 'terpopuler'
   >('terbaru');
+  const { pageSize } = useResponsivePageSize({ mobile: 6, tablet: 9, desktop: 12 });
   const [page, setPage] = useState(1);
 
   // Data (inisialisasi dari fastCache agar tampilan langsung muncul instan)
@@ -44,11 +46,21 @@ export function MarketplacePage() {
   const [products, setProducts] = useState<MpProduct[]>(
     () => readFastCache<MpProduct[]>('mp-products:default') || []
   );
-  const [pagination, setPagination] = useState({ page: 1, limit: 12, total: 0, total_pages: 1 });
+  const [pagination, setPagination] = useState({
+    page: 1,
+    limit: pageSize,
+    total: 0,
+    total_pages: 1,
+  });
   const [loadingProducts, setLoadingProducts] = useState(
     () => !(readFastCache<MpProduct[]>('mp-products:default')?.length)
   );
   const [productsError, setProductsError] = useState<string | null>(null);
+
+  // Reset ke halaman 1 ketika ukuran layar mengubah jumlah item per halaman
+  useEffect(() => {
+    setPage(1);
+  }, [pageSize]);
 
   // Debounce pencarian 350ms
   useEffect(() => {
@@ -77,7 +89,7 @@ export function MarketplacePage() {
     if (maxPrice.trim()) params.set('maxPrice', maxPrice.trim());
     params.set('sort', sortBy);
     params.set('page', String(page));
-    params.set('limit', '12');
+    params.set('limit', String(pageSize));
 
     const queryStr = params.toString();
     const isDefaultView =
@@ -122,7 +134,7 @@ export function MarketplacePage() {
     } finally {
       setLoadingProducts(false);
     }
-  }, [debouncedQuery, categoryFilter, conditionFilter, minPrice, maxPrice, sortBy, page]);
+  }, [debouncedQuery, categoryFilter, conditionFilter, minPrice, maxPrice, sortBy, page, pageSize]);
 
   useEffect(() => {
     loadProducts();
@@ -278,7 +290,7 @@ export function MarketplacePage() {
           {/* State Loading (Skeleton), Error, Kosong, atau Grid Produk */}
           {loadingProducts ? (
             <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-2.5 sm:gap-4 animate-pulse">
-              {[1, 2, 3, 4, 5, 6, 7, 8].map((n) => (
+              {Array.from({ length: pageSize }).map((_, n) => (
                 <div
                   key={n}
                   className="rounded-xl bg-offwhite-card dark:bg-pine-surface border border-pine/10 overflow-hidden"
@@ -420,31 +432,18 @@ export function MarketplacePage() {
                 ))}
               </div>
 
-              {/* Pagination */}
-              {pagination.total_pages > 1 && (
-                <div className="flex items-center justify-center gap-3 pt-2">
-                  <button
-                    type="button"
-                    disabled={page <= 1}
-                    onClick={() => setPage((p) => Math.max(1, p - 1))}
-                    className="min-h-[38px] px-4 rounded-lg border border-pine/25 dark:border-offwhite/25 text-xs font-bold disabled:opacity-40"
-                  >
-                    Sebelumnya
-                  </button>
-                  <span className="text-xs font-bold tabular-nums">
-                    Halaman {pagination.page} dari {pagination.total_pages} ({pagination.total}{' '}
-                    produk)
-                  </span>
-                  <button
-                    type="button"
-                    disabled={page >= pagination.total_pages}
-                    onClick={() => setPage((p) => Math.min(pagination.total_pages, p + 1))}
-                    className="min-h-[38px] px-4 rounded-lg border border-pine/25 dark:border-offwhite/25 text-xs font-bold disabled:opacity-40"
-                  >
-                    Berikutnya
-                  </button>
-                </div>
-              )}
+              {/* Pagination Responsif (Mobile: 6/hal, Tablet: 9/hal, Desktop: 12/hal) */}
+              <ResponsivePagination
+                page={pagination.page}
+                totalPages={pagination.total_pages}
+                totalItems={pagination.total}
+                pageSize={pagination.limit || pageSize}
+                itemLabel="produk"
+                onPageChange={(nextPage) => {
+                  setPage(nextPage);
+                  window.scrollTo({ top: 0, behavior: 'smooth' });
+                }}
+              />
             </>
           )}
         </section>

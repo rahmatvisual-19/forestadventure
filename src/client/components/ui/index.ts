@@ -15,3 +15,13 @@ export type { EmptyStateProps } from './EmptyState';
 export { Breadcrumb } from './Breadcrumb';
 export type { BreadcrumbItem } from './Breadcrumb';
 export { FloatingWhatsApp } from './FloatingWhatsApp';
+export {
+  ResponsivePagination,
+  useResponsivePageSize,
+  useViewportTier,
+} from './Pagination';
+export type {
+  ResponsivePaginationProps,
+  ResponsivePageSizeConfig,
+  ViewportTier,
+} from './Pagination';
