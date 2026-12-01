@@ -5,7 +5,7 @@ import { useForm } from 'react-hook-form';
 import { z } from 'zod';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Breadcrumb, BreadcrumbItem, FloatingWhatsApp } from './ui';
+import { Breadcrumb, BreadcrumbItem } from './ui';
 import { SmartAssistantWidget } from './SmartAssistantWidget';
 import { JAMINAN_OPTIONS, MetodePenerimaan, useCart } from '../lib/cart';
 import { useTheme } from '../lib/theme';
@@ -1353,10 +1353,7 @@ export function CustomerShell({ children }: { children: React.ReactNode }) {
         </div>
       </footer>
 
-      {/* Tombol WhatsApp Melayang (tersembunyi otomatis saat Keranjang/Checkout terbuka) */}
-      <FloatingWhatsApp href={directChatWaUrl} hidden={isOverlayOpen} />
-
-      {/* Asisten Pintar Lokal (100% gratis, instan, terhubung ke data live toko) */}
+      {/* Tombol & Jendela Asisten Pintar Lokal di kiri bawah (tersembunyi otomatis saat Keranjang/Checkout terbuka) */}
       <SmartAssistantWidget
         settings={publicSettingsQuery.data || {}}
         whatsappUrl={directChatWaUrl}

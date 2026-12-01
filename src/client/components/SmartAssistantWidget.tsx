@@ -4,7 +4,6 @@ import { useQuery } from '@tanstack/react-query';
 import {
   Bot,
   ExternalLink,
-  MessageSquareText,
   RotateCcw,
   Send,
   X,
@@ -238,17 +237,16 @@ export function SmartAssistantWidget({
 
   return (
     <>
-      {/* Tombol Launcher Melayang (Kanan Bawah di atas badge Netlify, terpisah dari Chat WA di kiri bawah) */}
+      {/* Tombol Ikon Chatbot Melayang di kiri bawah (menggantikan tombol WA bawah) */}
       {!isOpen && (
         <button
           type="button"
           onClick={() => setIsOpen(true)}
+          title={`Buka Asisten Pintar ${storeName}`}
           aria-label={`Buka Asisten Pintar ${storeName}`}
-          className="no-print fixed right-3 bottom-16 sm:right-5 sm:bottom-16 z-[var(--z-floating)] inline-flex items-center gap-2 min-h-[44px] px-3.5 sm:px-4 py-2 rounded-full bg-pine hover:bg-pine-light dark:bg-amber dark:hover:bg-amber/90 text-offwhite dark:text-pine text-xs sm:text-sm font-bold shadow-[var(--shadow-lg)] border border-amber/40 dark:border-pine/20 transition-colors duration-200"
+          className="no-print fixed left-3 bottom-4 sm:left-5 sm:bottom-5 z-[var(--z-floating)] inline-flex items-center justify-center w-12 h-12 sm:w-14 sm:h-14 rounded-full bg-pine hover:bg-pine-light dark:bg-amber dark:hover:bg-amber/90 text-amber dark:text-pine shadow-[var(--shadow-lg)] border-2 border-amber/60 dark:border-pine/25 transition-transform duration-200 hover:scale-105"
         >
-          <MessageSquareText className="w-4 h-4 shrink-0 text-amber dark:text-pine" aria-hidden="true" />
-          <span className="sm:hidden">Asisten</span>
-          <span className="hidden sm:inline">Tanya Asisten</span>
+          <Bot className="w-6 h-6 sm:w-7 sm:h-7" aria-hidden="true" />
         </button>
       )}
 
@@ -258,7 +256,7 @@ export function SmartAssistantWidget({
           role="dialog"
           aria-modal="false"
           aria-label={`Asisten Pintar ${storeName}`}
-          className="no-print fixed inset-x-3 bottom-3 top-16 sm:inset-auto sm:right-5 sm:bottom-16 sm:w-[400px] sm:h-[580px] sm:max-h-[82vh] z-[60] flex flex-col rounded-2xl bg-offwhite dark:bg-pine-dark text-pine dark:text-offwhite border border-pine/25 dark:border-amber/35 shadow-2xl overflow-hidden"
+          className="no-print fixed inset-x-3 bottom-3 top-16 sm:inset-auto sm:left-5 sm:bottom-5 sm:w-[400px] sm:h-[580px] sm:max-h-[82vh] z-[60] flex flex-col rounded-2xl bg-offwhite dark:bg-pine-dark text-pine dark:text-offwhite border border-pine/25 dark:border-amber/35 shadow-2xl overflow-hidden"
         >
           {/* Header Chatbot */}
           <div className="shrink-0 px-4 py-3 bg-pine text-offwhite border-b border-offwhite/15 flex items-center justify-between gap-2">
