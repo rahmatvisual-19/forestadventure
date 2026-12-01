@@ -1,17 +1,29 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
+  ArrowDown,
+  ArrowUp,
+  BookOpen,
   Building2,
   CheckCircle2,
   MessageSquare,
+  Plus,
   QrCode,
+  RotateCcw,
   Save,
   SlidersHorizontal,
+  Trash2,
 } from 'lucide-react';
 import { apiFetch, getStoredUser } from '../../lib/api';
 import { estimateDataUrlBytes, formatFileSize, readAndCompressImageFile } from '../../lib/image';
 import { RichTextEditor } from '../../components/RichTextEditor';
 import { normalizeAndSanitizeRichText } from '../../lib/richText';
+import {
+  DEFAULT_HOW_TO_RENT_STEPS,
+  DEFAULT_HOW_TO_RENT_TITLE,
+  HowToRentStep,
+  parseHowToRentSteps,
+} from '../../../shared/howToRent';
 import { hasPagePermission } from '../../../shared/permissions';
 
 const WA_VARIABLES = [
@@ -53,6 +65,49 @@ export function AdminSettingsPage() {
 
   const handleChange = (key: string, val: string) => {
     setForm((prev) => ({ ...prev, [key]: val }));
+    if (savedNotice) setSavedNotice(false);
+  };
+
+  const howToRentSteps = parseHowToRentSteps(form.cara_sewa_steps);
+
+  const updateHowToRentSteps = (nextSteps: HowToRentStep[]) => {
+    handleChange('cara_sewa_steps', JSON.stringify(nextSteps));
+  };
+
+  const handleStepFieldChange = (idx: number, field: keyof HowToRentStep, val: string) => {
+    const next = howToRentSteps.map((step, i) => (i === idx ? { ...step, [field]: val } : step));
+    updateHowToRentSteps(next);
+  };
+
+  const handleAddStep = () => {
+    if (howToRentSteps.length >= 8) return;
+    updateHowToRentSteps([
+      ...howToRentSteps,
+      { judul: `Langkah ${howToRentSteps.length + 1}`, deskripsi: '' },
+    ]);
+  };
+
+  const handleRemoveStep = (idx: number) => {
+    if (howToRentSteps.length <= 1) return;
+    updateHowToRentSteps(howToRentSteps.filter((_, i) => i !== idx));
+  };
+
+  const handleMoveStep = (idx: number, dir: -1 | 1) => {
+    const target = idx + dir;
+    if (target < 0 || target >= howToRentSteps.length) return;
+    const next = [...howToRentSteps];
+    const tmp = next[idx];
+    next[idx] = next[target];
+    next[target] = tmp;
+    updateHowToRentSteps(next);
+  };
+
+  const handleResetHowToRent = () => {
+    setForm((prev) => ({
+      ...prev,
+      cara_sewa_judul: DEFAULT_HOW_TO_RENT_TITLE,
+      cara_sewa_steps: JSON.stringify(DEFAULT_HOW_TO_RENT_STEPS),
+    }));
     if (savedNotice) setSavedNotice(false);
   };
 
@@ -389,7 +444,139 @@ export function AdminSettingsPage() {
         </section>
       </div>
 
-      {/* 3. Template Pesan WhatsApp */}
+      {/* 3. Panduan Cara Sewa (Halaman Beranda) */}
+      <section className="p-5 rounded-xl bg-offwhite-card dark:bg-[#12261b] border border-pine/15 dark:border-white/10 space-y-4">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-pine/10 dark:border-white/10">
+          <div className="flex items-center gap-2.5">
+            <span className="w-8 h-8 rounded-lg bg-amber/20 text-pine dark:text-amber flex items-center justify-center shrink-0">
+              <BookOpen className="w-4 h-4" />
+            </span>
+            <div>
+              <h2 className="font-heading font-bold uppercase text-2xl leading-none">
+                Panduan cara sewa (halaman beranda)
+              </h2>
+              <p className="text-xs text-pine/65 dark:text-offwhite/60 mt-1">
+                Ubah judul dan kartu langkah cara sewa yang tampil di bagian bawah halaman Beranda.
+              </p>
+            </div>
+          </div>
+
+          {canUpdateSettings && (
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={handleResetHowToRent}
+                className="min-h-[36px] px-3 py-1.5 rounded-lg border border-pine/25 dark:border-white/20 text-xs font-bold inline-flex items-center gap-1.5 hover:bg-pine/5 dark:hover:bg-white/10"
+              >
+                <RotateCcw className="w-3.5 h-3.5" />
+                <span>Reset default</span>
+              </button>
+              <button
+                type="button"
+                disabled={howToRentSteps.length >= 8}
+                onClick={handleAddStep}
+                className="min-h-[36px] px-3 py-1.5 rounded-lg bg-pine text-offwhite dark:bg-amber dark:text-pine text-xs font-bold inline-flex items-center gap-1.5 hover:opacity-95 disabled:opacity-40"
+              >
+                <Plus className="w-3.5 h-3.5" />
+                <span>Tambah langkah</span>
+              </button>
+            </div>
+          )}
+        </div>
+
+        <div>
+          <label htmlFor="set-cara-sewa-judul" className={labelClass}>
+            Judul bagian cara sewa
+          </label>
+          <input
+            id="set-cara-sewa-judul"
+            type="text"
+            disabled={!canUpdateSettings}
+            value={form.cara_sewa_judul ?? ''}
+            onChange={(e) => handleChange('cara_sewa_judul', e.target.value)}
+            placeholder={DEFAULT_HOW_TO_RENT_TITLE}
+            className={inputClass}
+          />
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+          {howToRentSteps.map((step, idx) => (
+            <div
+              key={idx}
+              className="p-3.5 rounded-lg bg-white/70 dark:bg-[#0c1b12] border border-pine/20 dark:border-white/10 space-y-2.5"
+            >
+              <div className="flex items-center justify-between gap-2">
+                <span className="px-2 py-0.5 rounded bg-amber/20 text-pine dark:text-amber text-[11px] font-extrabold uppercase tracking-wider">
+                  Langkah {idx + 1}
+                </span>
+                {canUpdateSettings && (
+                  <div className="flex items-center gap-1">
+                    <button
+                      type="button"
+                      disabled={idx === 0}
+                      onClick={() => handleMoveStep(idx, -1)}
+                      title="Pindah ke atas"
+                      className="w-7 h-7 rounded border border-pine/20 dark:border-white/15 flex items-center justify-center disabled:opacity-30 hover:bg-pine/10 dark:hover:bg-white/10"
+                    >
+                      <ArrowUp className="w-3.5 h-3.5" />
+                    </button>
+                    <button
+                      type="button"
+                      disabled={idx === howToRentSteps.length - 1}
+                      onClick={() => handleMoveStep(idx, 1)}
+                      title="Pindah ke bawah"
+                      className="w-7 h-7 rounded border border-pine/20 dark:border-white/15 flex items-center justify-center disabled:opacity-30 hover:bg-pine/10 dark:hover:bg-white/10"
+                    >
+                      <ArrowDown className="w-3.5 h-3.5" />
+                    </button>
+                    <button
+                      type="button"
+                      disabled={howToRentSteps.length <= 1}
+                      onClick={() => handleRemoveStep(idx)}
+                      title="Hapus langkah"
+                      className="w-7 h-7 rounded border border-brandred/40 text-brandred dark:text-red-300 flex items-center justify-center disabled:opacity-30 hover:bg-brandred/10"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+                )}
+              </div>
+
+              <div>
+                <label htmlFor={`set-step-judul-${idx}`} className={labelClass}>
+                  Judul kartu
+                </label>
+                <input
+                  id={`set-step-judul-${idx}`}
+                  type="text"
+                  disabled={!canUpdateSettings}
+                  value={step.judul}
+                  onChange={(e) => handleStepFieldChange(idx, 'judul', e.target.value)}
+                  placeholder="Contoh: Pilih tanggal & perlengkapan"
+                  className={inputClass}
+                />
+              </div>
+
+              <div>
+                <label htmlFor={`set-step-desc-${idx}`} className={labelClass}>
+                  Deskripsi langkah
+                </label>
+                <textarea
+                  id={`set-step-desc-${idx}`}
+                  rows={3}
+                  disabled={!canUpdateSettings}
+                  value={step.deskripsi}
+                  onChange={(e) => handleStepFieldChange(idx, 'deskripsi', e.target.value)}
+                  placeholder="Jelaskan langkah penyewaan di sini..."
+                  className={textareaClass}
+                />
+              </div>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      {/* 4. Template Pesan WhatsApp */}
       <section className="p-5 rounded-xl bg-offwhite-card dark:bg-[#12261b] border border-pine/15 dark:border-white/10 space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-pine/10 dark:border-white/10">
           <div className="flex items-center gap-2.5">

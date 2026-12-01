@@ -246,6 +246,8 @@ app.get('/api/public/settings', async (_req, res) => {
       qris_image_url: map.qris_image_url || '',
       qris_nmid: map.qris_nmid || '',
       syarat_sewa: map.syarat_sewa || '',
+      cara_sewa_judul: map.cara_sewa_judul || '',
+      cara_sewa_steps: map.cara_sewa_steps || '',
       persentase_deposit: 0,
       persentase_denda: Number(map.persentase_denda || 50),
     });

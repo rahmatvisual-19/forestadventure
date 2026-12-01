@@ -10,6 +10,10 @@ import {
   calculateTieredItemRentalCost,
   calculateTieredItemSavings,
 } from '../../shared/businessRules';
+import {
+  DEFAULT_HOW_TO_RENT_TITLE,
+  parseHowToRentSteps,
+} from '../../shared/howToRent';
 import { CatalogItemDTO } from '../../shared/types';
 
 export function LandingPage() {
@@ -43,6 +47,21 @@ export function LandingPage() {
       }
     }
   }, [catalogQuery.data]);
+
+  const publicSettingsQuery = useQuery({
+    queryKey: ['public-settings'],
+    queryFn: () =>
+      apiFetch<{
+        nama_usaha?: string;
+        cara_sewa_judul?: string;
+        cara_sewa_steps?: string;
+      }>('/api/public/settings'),
+    staleTime: 60_000,
+  });
+
+  const howToRentTitle =
+    (publicSettingsQuery.data?.cara_sewa_judul || '').trim() || DEFAULT_HOW_TO_RENT_TITLE;
+  const howToRentSteps = parseHowToRentSteps(publicSettingsQuery.data?.cara_sewa_steps);
 
   const allItems = catalogQuery.data?.items || [];
   // Ambil 4 produk pilihan dari kategori berbeda untuk preview di Landing Page
@@ -266,52 +285,29 @@ export function LandingPage() {
         </div>
       </section>
 
-      {/* Bagian Cara Sewa */}
+      {/* Bagian Cara Sewa (Dinamis dari Pengaturan Admin) */}
       <section
         id="cara-sewa"
         className="py-8 sm:py-12 bg-offwhite-muted dark:bg-pine-surface border-t border-pine/10 dark:border-offwhite/10"
       >
         <div className="max-w-7xl mx-auto px-4 sm:px-6">
           <h2 className="font-heading font-extrabold uppercase text-3xl sm:text-4xl tracking-tight">
-            Cara sewa alat di Adventure Time Camp
+            {howToRentTitle}
           </h2>
           <div className="mt-5 sm:mt-6 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5">
-            <div className="p-4 rounded bg-offwhite-card dark:bg-pine-dark border border-pine/10 dark:border-offwhite/10">
-              <h3 className="font-heading font-bold uppercase text-lg sm:text-xl">
-                Pilih tanggal & perlengkapan
-              </h3>
-              <p className="mt-1 text-xs sm:text-sm text-pine/80 dark:text-offwhite/80 leading-relaxed">
-                Buka halaman Katalog, tentukan tanggal ambil dan kembali untuk melihat sisa unit
-                yang tersedia, lalu masukkan alat ke keranjang.
-              </p>
-            </div>
-            <div className="p-4 rounded bg-offwhite-card dark:bg-pine-dark border border-pine/10 dark:border-offwhite/10">
-              <h3 className="font-heading font-bold uppercase text-lg sm:text-xl">
-                Kirim pesanan & dapat kode ATC
-              </h3>
-              <p className="mt-1 text-xs sm:text-sm text-pine/80 dark:text-offwhite/80 leading-relaxed">
-                Isi nama dan nomor WhatsApp. Anda langsung mendapatkan kode pesanan unik format
-                ATC-XXXXX dengan status Menunggu konfirmasi.
-              </p>
-            </div>
-            <div className="p-4 rounded bg-offwhite-card dark:bg-pine-dark border border-pine/10 dark:border-offwhite/10">
-              <h3 className="font-heading font-bold uppercase text-lg sm:text-xl">
-                Konfirmasi via WhatsApp & ambil alat
-              </h3>
-              <p className="mt-1 text-xs sm:text-sm text-pine/80 dark:text-offwhite/80 leading-relaxed">
-                Admin mengonfirmasi pesanan dan mengunci stok. Pembayaran biaya sewa dilakukan
-                secara transparan disertai jaminan KTP/SIM asli saat pengambilan alat.
-              </p>
-            </div>
-            <div className="p-4 rounded bg-offwhite-card dark:bg-pine-dark border border-pine/10 dark:border-offwhite/10">
-              <h3 className="font-heading font-bold uppercase text-lg sm:text-xl">
-                Kembalikan alat & ambil identitas
-              </h3>
-              <p className="mt-1 text-xs sm:text-sm text-pine/80 dark:text-offwhite/80 leading-relaxed">
-                Saat alat dikembalikan tepat waktu dalam kondisi baik dan lengkap, petugas langsung
-                menyerahkan kembali identitas asli Anda.
-              </p>
-            </div>
+            {howToRentSteps.map((step, idx) => (
+              <div
+                key={idx}
+                className="p-4 rounded bg-offwhite-card dark:bg-pine-dark border border-pine/10 dark:border-offwhite/10"
+              >
+                <h3 className="font-heading font-bold uppercase text-lg sm:text-xl">
+                  {step.judul}
+                </h3>
+                <p className="mt-1 text-xs sm:text-sm text-pine/80 dark:text-offwhite/80 leading-relaxed whitespace-pre-line">
+                  {step.deskripsi}
+                </p>
+              </div>
+            ))}
           </div>
         </div>
       </section>
