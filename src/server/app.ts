@@ -2924,6 +2924,7 @@ app.get('/api/admin/users', requireAuth, requirePageAccess('pengguna', 'read'), 
         id: true,
         nama: true,
         email: true,
+        no_hp: true,
         role: true,
         akses_halaman: true,
         aktif: true,
@@ -2947,7 +2948,7 @@ app.get('/api/admin/users', requireAuth, requirePageAccess('pengguna', 'read'), 
 
 app.post('/api/admin/users', requireAuth, requirePageAccess('pengguna', 'create'), async (req, res) => {
   try {
-    const { nama, email, password, role, akses_halaman, akses_crud } = req.body || {};
+    const { nama, email, no_hp, password, role, akses_halaman, akses_crud } = req.body || {};
     if (!nama || !email || !password || String(password).length < 6) {
       res.status(400).json({
         error: 'Nama, email, dan kata sandi (minimal 6 karakter) wajib diisi.',
@@ -2972,6 +2973,7 @@ app.post('/api/admin/users', requireAuth, requirePageAccess('pengguna', 'create'
       data: {
         nama: String(nama).trim(),
         email: String(email).trim().toLowerCase(),
+        no_hp: String(no_hp || '').trim(),
         password_hash: passwordHash,
         role: nextRole,
         akses_halaman: aksesStored,
@@ -2981,6 +2983,7 @@ app.post('/api/admin/users', requireAuth, requirePageAccess('pengguna', 'create'
         id: true,
         nama: true,
         email: true,
+        no_hp: true,
         role: true,
         akses_halaman: true,
         aktif: true,
@@ -3008,6 +3011,7 @@ app.put('/api/admin/users/:id', requireAuth, requirePageAccess('pengguna', 'upda
     if (req.body.email !== undefined && String(req.body.email).trim()) {
       dataToUpdate.email = String(req.body.email).trim().toLowerCase();
     }
+    if (req.body.no_hp !== undefined) dataToUpdate.no_hp = String(req.body.no_hp || '').trim();
     if (req.body.role !== undefined) {
       dataToUpdate.role = req.body.role === 'admin' ? 'admin' : 'petugas';
     }
@@ -3032,6 +3036,7 @@ app.put('/api/admin/users/:id', requireAuth, requirePageAccess('pengguna', 'upda
         id: true,
         nama: true,
         email: true,
+        no_hp: true,
         role: true,
         akses_halaman: true,
         aktif: true,

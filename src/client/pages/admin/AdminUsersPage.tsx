@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Check, Plus, ShieldCheck, Trash2, UserCog } from 'lucide-react';
+import { Check, Eye, EyeOff, Plus, ShieldCheck, Trash2, UserCog } from 'lucide-react';
 import { apiFetch, getStoredUser } from '../../lib/api';
 import { formatWaktuIndo } from '../../lib/format';
 import {
@@ -22,6 +22,7 @@ interface ManagedUser {
   id: number;
   nama: string;
   email: string;
+  no_hp?: string;
   role: 'admin' | 'petugas';
   akses_halaman: AdminPageKey[];
   akses_crud: PagePermissionsMap;
@@ -43,7 +44,9 @@ export function AdminUsersPage() {
   const [editingUser, setEditingUser] = useState<ManagedUser | null>(null);
   const [nama, setNama] = useState('');
   const [email, setEmail] = useState('');
+  const [noHp, setNoHp] = useState('');
   const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
   const [role, setRole] = useState<'admin' | 'petugas'>('petugas');
   const [permMap, setPermMap] = useState<PagePermissionsMap>(buildDefaultPetugasPermissionsMap());
   const [error, setError] = useState<string | null>(null);
@@ -61,7 +64,9 @@ export function AdminUsersPage() {
     setEditingUser(null);
     setNama('');
     setEmail('');
+    setNoHp('');
     setPassword('');
+    setShowPassword(false);
     setRole('petugas');
     setPermMap(buildDefaultPetugasPermissionsMap());
     setError(null);
@@ -72,7 +77,9 @@ export function AdminUsersPage() {
     setEditingUser(u);
     setNama(u.nama);
     setEmail(u.email);
+    setNoHp(u.no_hp || '');
     setPassword('');
+    setShowPassword(false);
     setRole(u.role);
     setPermMap(
       u.akses_crud && Object.keys(u.akses_crud).length > 0
@@ -160,6 +167,7 @@ export function AdminUsersPage() {
           body: JSON.stringify({
             nama,
             email,
+            no_hp: noHp,
             role,
             akses_crud: permMap,
             ...(password.trim().length >= 6 ? { password } : {}),
@@ -175,6 +183,7 @@ export function AdminUsersPage() {
           body: JSON.stringify({
             nama,
             email,
+            no_hp: noHp,
             password,
             role,
             akses_crud: permMap,
@@ -298,6 +307,11 @@ export function AdminUsersPage() {
                           )}
                         </p>
                         <p className="text-xs text-pine/70 dark:text-offwhite/70">{u.email}</p>
+                        {u.no_hp && (
+                          <p className="text-[11px] text-pine/60 dark:text-amber/85 tabular-nums mt-0.5">
+                            HP: {u.no_hp}
+                          </p>
+                        )}
                       </td>
                       <td className="py-3.5 px-4">
                         <span className="inline-block px-2.5 py-0.5 rounded-md bg-amber/20 text-pine dark:bg-amber/15 dark:text-amber border border-amber/35 text-[11px] font-bold uppercase tracking-wide">
@@ -457,18 +471,16 @@ export function AdminUsersPage() {
                   />
                 </div>
                 <div>
-                  <label htmlFor="usr-pass" className="block text-xs font-bold uppercase mb-1">
-                    {editingUser ? 'Kata sandi baru (opsional)' : 'Kata sandi awal (min. 6 karakter) *'}
+                  <label htmlFor="usr-hp" className="block text-xs font-bold uppercase mb-1">
+                    Nomor HP / WhatsApp
                   </label>
                   <input
-                    id="usr-pass"
-                    type="password"
-                    required={!editingUser}
-                    minLength={editingUser ? 0 : 6}
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                    placeholder={editingUser ? 'Kosongkan jika tidak diganti' : 'Minimal 6 karakter'}
-                    className="w-full min-h-[40px] px-3 py-1.5 rounded-lg bg-white dark:bg-pine-surface border border-pine/30 text-sm"
+                    id="usr-hp"
+                    type="tel"
+                    value={noHp}
+                    onChange={(e) => setNoHp(e.target.value)}
+                    placeholder="Contoh: 081234567890"
+                    className="w-full min-h-[40px] px-3 py-1.5 rounded-lg bg-white dark:bg-pine-surface border border-pine/30 text-sm tabular-nums"
                   />
                 </div>
                 <div>
@@ -484,6 +496,32 @@ export function AdminUsersPage() {
                     <option value="petugas">Staf / Petugas (Akses Kustom)</option>
                     <option value="admin">Owner / Admin (Akses Penuh / Kustom)</option>
                   </select>
+                </div>
+                <div className="sm:col-span-2">
+                  <label htmlFor="usr-pass" className="block text-xs font-bold uppercase mb-1">
+                    {editingUser ? 'Kata sandi baru (opsional)' : 'Kata sandi awal (min. 6 karakter) *'}
+                  </label>
+                  <div className="relative">
+                    <input
+                      id="usr-pass"
+                      type={showPassword ? 'text' : 'password'}
+                      required={!editingUser}
+                      minLength={editingUser ? 0 : 6}
+                      value={password}
+                      onChange={(e) => setPassword(e.target.value)}
+                      placeholder={editingUser ? 'Kosongkan jika tidak diganti' : 'Minimal 6 karakter'}
+                      className="w-full min-h-[40px] pl-3 pr-11 py-1.5 rounded-lg bg-white dark:bg-pine-surface border border-pine/30 text-sm"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowPassword((prev) => !prev)}
+                      aria-label={showPassword ? 'Sembunyikan kata sandi' : 'Lihat kata sandi'}
+                      title={showPassword ? 'Sembunyikan kata sandi' : 'Lihat kata sandi'}
+                      className="absolute right-2 top-1/2 -translate-y-1/2 p-1.5 rounded-md text-pine/65 dark:text-offwhite/70 hover:text-pine dark:hover:text-amber"
+                    >
+                      {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                    </button>
+                  </div>
                 </div>
               </div>
 
