@@ -510,9 +510,6 @@ export function AdminOrdersPage() {
 
                         <td className="py-3.5 px-4 text-right whitespace-nowrap tabular-nums">
                           <p className="font-bold text-sm">{formatRupiah(ord.subtotal)}</p>
-                          <p className="text-xs text-pine/65 dark:text-offwhite/55 mt-0.5">
-                            + Deposit {formatRupiah(ord.deposit)}
-                          </p>
                         </td>
 
                         <td className="py-3.5 px-4 whitespace-nowrap">

@@ -93,7 +93,6 @@ export function AdminInvoicesPage() {
         'Sudah Dibayar (Rp)',
         'Sisa Tagihan (Rp)',
         'Status Pembayaran',
-        'Status Deposit',
       ],
       filtered.map((inv) => [
         inv.nomor,
@@ -106,7 +105,6 @@ export function AdminInvoicesPage() {
         inv.total_dibayar,
         inv.sisa_tagihan,
         inv.status_pembayaran,
-        inv.status_deposit,
       ])
     );
   };

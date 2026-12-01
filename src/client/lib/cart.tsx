@@ -101,7 +101,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
     return defaultKembali;
   });
 
-  const [persentaseDeposit, setPersentaseDeposit] = useState<number>(20);
+  const [persentaseDeposit, setPersentaseDeposit] = useState<number>(0);
 
   const [jenisJaminan, setJenisJaminan] = useState<string>(() => {
     try {
@@ -391,12 +391,9 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
 
   const totalHematDiskon = Math.max(0, subtotalNormal - subtotalSewa);
 
-  const depositNominal = useMemo(
-    () => calculateDeposit(subtotalSewa, persentaseDeposit),
-    [subtotalSewa, persentaseDeposit]
-  );
+  const depositNominal = 0;
 
-  const totalBayarSaatAmbil = subtotalSewa + depositNominal;
+  const totalBayarSaatAmbil = subtotalSewa;
 
   return (
     <CartContext.Provider

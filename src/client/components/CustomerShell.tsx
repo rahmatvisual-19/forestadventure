@@ -619,8 +619,8 @@ export function CustomerShell({ children }: { children: React.ReactNode }) {
     }
     return [
       '1. Penyewa wajib meninggalkan 1 identitas asli (KTP/SIM/Paspor/KTM) sesuai pilihan dokumen jaminan saat pengambilan alat.',
-      '2. Pembayaran dilakukan melalui QRIS sebesar total biaya sewa + deposit 20% dan dibuktikan dengan unggah bukti transaksi.',
-      '3. Deposit jaminan dikembalikan penuh saat seluruh alat kembali tepat waktu dalam kondisi baik dan lengkap.',
+      '2. Pembayaran dilakukan melalui QRIS sebesar total biaya sewa dan dibuktikan dengan unggah bukti transaksi.',
+      '3. Identitas jaminan dikembalikan penuh saat seluruh alat kembali tepat waktu dalam kondisi baik dan lengkap.',
       '4. Keterlambatan pengembalian dikenakan denda 50% dari harga sewa harian per hari keterlambatan.',
       '5. Untuk opsi Antar ke Lokasi, pastikan alamat pengantaran jelas dan nomor WhatsApp aktif saat kurir menuju lokasi.',
     ];
@@ -898,7 +898,7 @@ export function CustomerShell({ children }: { children: React.ReactNode }) {
                 {createdInvoice && (
                   <div className="pt-2 border-t border-pine/10 dark:border-offwhite/10 space-y-1 tabular-nums">
                     <div className="flex justify-between">
-                      <span>Total tagihan (sewa + deposit)</span>
+                      <span>Total tagihan sewa</span>
                       <strong>{formatRupiah(createdInvoice.total)}</strong>
                     </div>
                     <div className="flex justify-between text-brandgreen dark:text-amber">
@@ -1306,15 +1306,9 @@ export function CustomerShell({ children }: { children: React.ReactNode }) {
                       {formatRupiah(subtotalSewa)}
                     </span>
                   </div>
-                  <div className="flex justify-between text-xs sm:text-sm gap-2">
-                    <span>Deposit jaminan ({persentaseDeposit}%, dikembalikan)</span>
-                    <span className="font-bold tabular-nums shrink-0">
-                      {formatRupiah(depositNominal)}
-                    </span>
-                  </div>
                   <div className="pt-1.5 border-t border-pine/15 dark:border-offwhite/15 flex justify-between items-baseline gap-2">
                     <span className="font-heading font-bold uppercase text-lg sm:text-xl">
-                      Total sewa + deposit
+                      Total biaya sewa
                     </span>
                     <span className="font-heading font-extrabold text-xl sm:text-2xl tabular-nums shrink-0">
                       {formatRupiah(totalBayarSaatAmbil)}
@@ -1511,7 +1505,7 @@ export function CustomerShell({ children }: { children: React.ReactNode }) {
                 </div>
                 <div className="flex justify-between gap-2">
                   <span className="text-pine/75 dark:text-offwhite/75">
-                    Total sewa + deposit {persentaseDeposit}%:
+                    Total biaya sewa:
                   </span>
                   <strong className="tabular-nums">{formatRupiah(totalBayarSaatAmbil)}</strong>
                 </div>

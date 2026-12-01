@@ -462,16 +462,12 @@ export function OrderCheckPage() {
                   <span>Subtotal sewa ({orderData.durasi_hari} hari)</span>
                   <strong className="tabular-nums shrink-0">{formatRupiah(orderData.subtotal)}</strong>
                 </div>
-                <div className="flex justify-between gap-2">
-                  <span>Deposit jaminan (dikembalikan saat alat kembali baik)</span>
-                  <strong className="tabular-nums shrink-0">{formatRupiah(orderData.deposit)}</strong>
-                </div>
                 <div className="flex justify-between items-baseline text-base pt-2 border-t border-pine/15 gap-2">
                   <strong className="font-heading uppercase text-lg sm:text-xl">
-                    Total sewa + deposit
+                    Total biaya sewa
                   </strong>
                   <strong className="font-heading text-xl sm:text-2xl tabular-nums shrink-0">
-                    {formatRupiah(orderData.subtotal + orderData.deposit)}
+                    {formatRupiah(orderData.subtotal)}
                   </strong>
                 </div>
               </div>

@@ -223,7 +223,7 @@ export function PublicInvoicePage() {
                   />
                   <div>
                     <strong className="block">Bayar Lunas 100% ({formatRupiah(invoice.sisa_tagihan)})</strong>
-                    <span className="opacity-75">Melunasi seluruh tagihan sewa + deposit</span>
+                    <span className="opacity-75">Melunasi seluruh tagihan sewa</span>
                   </div>
                 </label>
               </div>
@@ -410,17 +410,9 @@ export function PublicInvoicePage() {
           </div>
         </section>
 
-        {/* Ringkasan Biaya & Status Deposit */}
+        {/* Ringkasan Biaya & Informasi Pembayaran */}
         <section className="py-4 sm:py-5 border-t-2 border-pine grid grid-cols-1 md:grid-cols-12 gap-5 sm:gap-6">
           <div className="md:col-span-6 space-y-3 text-xs sm:text-sm">
-            <div className="p-3.5 rounded bg-offwhite border border-pine/15">
-              <span className="block font-bold uppercase text-xs">Status uang deposit</span>
-              <p className="font-semibold mt-0.5">{getDepositLabel(invoice.status_deposit)}</p>
-              {invoice.alasan_potongan_deposit && (
-                <p className="text-xs text-pine/80 mt-1">{invoice.alasan_potongan_deposit}</p>
-              )}
-            </div>
-
             <div className="p-3.5 rounded bg-offwhite border border-pine/15">
               <span className="block font-bold uppercase text-xs">Informasi pembayaran</span>
               <p className="mt-1 leading-relaxed break-words">{settings.info_rekening}</p>

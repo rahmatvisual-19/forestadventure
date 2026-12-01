@@ -747,16 +747,12 @@ export function AdminOrderDetailPage() {
                 <span>Subtotal sewa ({order.durasi_hari} hari)</span>
                 <strong>{formatRupiah(order.subtotal)}</strong>
               </div>
-              <div className="flex justify-between">
-                <span>Deposit jaminan</span>
-                <strong>{formatRupiah(order.deposit)}</strong>
-              </div>
               <div className="flex justify-between pt-2 border-t border-pine/15 text-base">
                 <strong className="font-heading uppercase text-xl">
-                  Total sewa + deposit
+                  Total biaya sewa
                 </strong>
                 <strong className="font-heading text-2xl">
-                  {formatRupiah(order.subtotal + order.deposit)}
+                  {formatRupiah(order.subtotal)}
                 </strong>
               </div>
             </div>
@@ -849,16 +845,6 @@ export function AdminOrderDetailPage() {
                             {formatRupiah(summary.sisa_tagihan)}
                           </strong>
                         </div>
-                      </div>
-
-                      <div className="text-xs">
-                        <span>Status deposit: </span>
-                        <strong>{inv.status_deposit.replace(/_/g, ' ')}</strong>
-                        {inv.alasan_potongan_deposit && (
-                          <span className="block text-pine/75 dark:text-offwhite/75 mt-0.5">
-                            {inv.alasan_potongan_deposit}
-                          </span>
-                        )}
                       </div>
 
                       {/* Riwayat Pembayaran Invoice */}
@@ -1559,10 +1545,6 @@ export function AdminOrderDetailPage() {
                   <span>Subtotal baru:</span>
                   <strong>{formatRupiah(editSubtotal)}</strong>
                 </div>
-                <div className="flex justify-between">
-                  <span>Deposit baru:</span>
-                  <strong>{formatRupiah(editDeposit)}</strong>
-                </div>
               </div>
             </div>
 
@@ -1971,7 +1953,7 @@ export function AdminOrderDetailPage() {
               ))}
             </div>
 
-            {/* Ringkasan Denda, Biaya Kerusakan, & Perhitungan Deposit */}
+            {/* Ringkasan Denda & Biaya Kerusakan */}
             <div className="p-4 rounded bg-offwhite-muted dark:bg-pine-surface border border-pine/20 space-y-1.5 text-xs sm:text-sm tabular-nums">
               <div className="flex justify-between">
                 <span>
@@ -1987,27 +1969,11 @@ export function AdminOrderDetailPage() {
                   {formatRupiah(returnDamageFee)}
                 </strong>
               </div>
-              <div className="flex justify-between pt-1.5 border-t border-pine/15">
-                <span>Uang deposit pelanggan yang ditahan:</span>
-                <strong>{formatRupiah(order.deposit)}</strong>
-              </div>
-              {returnDepositCalc && (
-                <>
-                  <div className="flex justify-between">
-                    <span>Deposit dipotong untuk denda/kerusakan:</span>
-                    <strong>{formatRupiah(returnDepositCalc.potongan_deposit)}</strong>
-                  </div>
-                  <div className="flex justify-between text-brandgreen dark:text-amber font-bold">
-                    <span>Deposit yang dikembalikan ke pelanggan:</span>
-                    <span>{formatRupiah(returnDepositCalc.deposit_dikembalikan)}</span>
-                  </div>
-                  {returnDepositCalc.tagihan_tambahan_bersih > 0 && (
-                    <div className="flex justify-between text-brandred dark:text-amber font-bold">
-                      <span>Kekurangan bayar (masuk Invoice Tambahan):</span>
-                      <span>{formatRupiah(returnDepositCalc.tagihan_tambahan_bersih)}</span>
-                    </div>
-                  )}
-                </>
+              {returnLateFee + returnDamageFee > 0 && (
+                <div className="flex justify-between pt-1.5 border-t border-pine/15 text-brandred dark:text-amber font-bold">
+                  <span>Total tagihan tambahan (masuk Invoice Tambahan):</span>
+                  <span>{formatRupiah(returnLateFee + returnDamageFee)}</span>
+                </div>
               )}
             </div>
 

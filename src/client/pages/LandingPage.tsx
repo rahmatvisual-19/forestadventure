@@ -124,8 +124,8 @@ export function LandingPage() {
                 Harga dihitung otomatis
               </h2>
               <p className="mt-1.5 text-xs sm:text-sm text-pine/80 dark:text-offwhite/80 leading-relaxed">
-                Biaya sewa harian dikalikan durasi hari serta deposit 20% terhitung transparan sejak
-                di keranjang hingga invoice.
+                Biaya sewa harian dikalikan durasi hari terhitung otomatis dan transparan sejak di
+                keranjang hingga invoice, tanpa biaya deposit tambahan.
               </p>
             </div>
           </div>
@@ -299,17 +299,17 @@ export function LandingPage() {
                 Konfirmasi via WhatsApp & ambil alat
               </h3>
               <p className="mt-1 text-xs sm:text-sm text-pine/80 dark:text-offwhite/80 leading-relaxed">
-                Admin mengonfirmasi pesanan dan mengunci stok. Pembayaran sewa beserta deposit 20%
-                dilakukan manual disertai jaminan KTP/SIM asli.
+                Admin mengonfirmasi pesanan dan mengunci stok. Pembayaran biaya sewa dilakukan
+                secara transparan disertai jaminan KTP/SIM asli saat pengambilan alat.
               </p>
             </div>
             <div className="p-4 rounded bg-offwhite-card dark:bg-pine-dark border border-pine/10 dark:border-offwhite/10">
               <h3 className="font-heading font-bold uppercase text-lg sm:text-xl">
-                Kembalikan alat & terima deposit
+                Kembalikan alat & ambil identitas
               </h3>
               <p className="mt-1 text-xs sm:text-sm text-pine/80 dark:text-offwhite/80 leading-relaxed">
-                Saat alat dikembalikan tepat waktu dalam kondisi baik, petugas menyerahkan kembali
-                identitas asli beserta 100% uang deposit Anda.
+                Saat alat dikembalikan tepat waktu dalam kondisi baik dan lengkap, petugas langsung
+                menyerahkan kembali identitas asli Anda.
               </p>
             </div>
           </div>

@@ -60,7 +60,6 @@ export function AdminReportsPage() {
           'Tanggal Kembali',
           'Durasi (Hari)',
           'Subtotal (Rp)',
-          'Deposit (Rp)',
           'Status',
         ],
         (data.transaksi || []).map((t: any) => [
@@ -70,7 +69,6 @@ export function AdminReportsPage() {
           t.tanggal_kembali,
           t.durasi_hari,
           t.subtotal,
-          t.deposit,
           t.status_efektif,
         ])
       );
@@ -263,7 +261,6 @@ export function AdminReportsPage() {
                     <th className="py-3.5 px-4">Pelanggan</th>
                     <th className="py-3.5 px-4">Jadwal sewa</th>
                     <th className="py-3.5 px-4 text-right">Subtotal</th>
-                    <th className="py-3.5 px-4 text-right">Deposit</th>
                     <th className="py-3.5 px-4">Status</th>
                   </tr>
                 </thead>
@@ -282,7 +279,6 @@ export function AdminReportsPage() {
                       <td className="py-3 px-4 text-right font-bold">
                         {formatRupiah(t.subtotal)}
                       </td>
-                      <td className="py-3 px-4 text-right">{formatRupiah(t.deposit)}</td>
                       <td className="py-3 px-4 whitespace-nowrap">
                         <span
                           className={`inline-block px-2.5 py-0.5 rounded-full text-[11px] font-bold uppercase tracking-wide ${getReportStatusPillClass(

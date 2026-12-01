@@ -115,8 +115,8 @@ export function AdminSettingsPage() {
             Pengaturan usaha &amp; template WhatsApp
           </h1>
           <p className="text-xs sm:text-sm text-pine/75 dark:text-offwhite/70 mt-0.5">
-            Konfigurasi kop invoice, rekening pembayaran, persentase deposit/denda, dan pesan
-            WhatsApp otomatis.
+            Konfigurasi kop invoice, rekening pembayaran, persentase denda, dan pesan WhatsApp
+            otomatis.
           </p>
         </div>
 
@@ -245,26 +245,12 @@ export function AdminSettingsPage() {
                 Aturan biaya, rekening, &amp; syarat sewa
               </h2>
               <p className="text-xs text-pine/65 dark:text-offwhite/60 mt-1">
-                Persentase deposit/denda otomatis, kode dokumen, dan syarat penyewaan.
+                Persentase denda otomatis, kode dokumen, dan syarat penyewaan.
               </p>
             </div>
           </div>
 
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-            <div>
-              <label htmlFor="set-deposit" className={labelClass}>
-                Deposit (%)
-              </label>
-              <input
-                id="set-deposit"
-                type="number"
-                min={0}
-                max={100}
-                value={form.persentase_deposit || '20'}
-                onChange={(e) => handleChange('persentase_deposit', e.target.value)}
-                className={`${inputClass} font-bold tabular-nums`}
-              />
-            </div>
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <div>
               <label htmlFor="set-denda" className={labelClass}>
                 Denda / hari (%)

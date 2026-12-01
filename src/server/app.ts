@@ -246,7 +246,7 @@ app.get('/api/public/settings', async (_req, res) => {
       qris_image_url: map.qris_image_url || '',
       qris_nmid: map.qris_nmid || '',
       syarat_sewa: map.syarat_sewa || '',
-      persentase_deposit: Number(map.persentase_deposit || 20),
+      persentase_deposit: 0,
       persentase_denda: Number(map.persentase_denda || 50),
     });
   } catch (err) {
@@ -319,7 +319,7 @@ app.get('/api/catalog', async (req, res) => {
       tanggal_ambil: tanggalAmbil,
       tanggal_kembali: tanggalKembali,
       durasi_hari: durasiHari,
-      persentase_deposit: Number(settings.persentase_deposit || 20),
+      persentase_deposit: 0,
       categories: categoryRows.map((c) => c.nama),
       items: result,
     });
@@ -457,8 +457,7 @@ app.post('/api/orders', async (req, res) => {
         }),
         durasiHari
       );
-      const persentaseDeposit = Number(settings.persentase_deposit || 20);
-      const deposit = calculateDeposit(subtotal, persentaseDeposit);
+      const deposit = 0;
       const prefixPesanan = settings.prefix_pesanan || 'ATC';
       const existingCodeSet = new Set(existingOrders.map((o) => o.kode));
       const kode = generateOrderCode(existingCodeSet, prefixPesanan);
@@ -601,7 +600,7 @@ app.post('/api/orders', async (req, res) => {
                   biaya_kerusakan: 0,
                   total: invSummary.total,
                   status_pembayaran: invSummary.status_pembayaran,
-                  status_deposit: 'DITAHAN',
+                  status_deposit: 'DIKEMBALIKAN_PENUH',
                   jenis: 'UTAMA',
                   revisi_ke: 0,
                   invoice_items: {
@@ -1590,7 +1589,7 @@ app.put(
         }),
         durasiHari
       );
-      const deposit = calculateDeposit(subtotal, Number(settings.persentase_deposit || 20));
+      const deposit = 0;
       const mainInvoice = order.invoices.find((inv) => inv.jenis === 'UTAMA');
 
       const updated = await prisma.$transaction(async (tx) => {
@@ -1929,7 +1928,7 @@ app.post('/api/admin/orders/:id/invoices', requireAuth, requirePageAccess('invoi
       .toString('hex')}`;
 
     const subtotal = jenis === 'UTAMA' ? order.subtotal : 0;
-    const deposit = jenis === 'UTAMA' ? order.deposit : 0;
+    const deposit = 0;
 
     const summary = calculateInvoiceSummary({
       subtotal,
@@ -1999,7 +1998,7 @@ app.post('/api/admin/orders/:id/invoices', requireAuth, requirePageAccess('invoi
           biaya_kerusakan: biayaKerusakan,
           total: summary.total,
           status_pembayaran: summary.status_pembayaran,
-          status_deposit: 'DITAHAN',
+          status_deposit: 'DIKEMBALIKAN_PENUH',
           jenis,
           revisi_ke: 0,
           dibuat_oleh: req.user!.id,
@@ -2439,11 +2438,7 @@ app.post(
             ke_status: 'SELESAI',
             catatan: `Tanggal kembali aktual: ${tanggalKembaliAktual}. Terlambat: ${lateDays} hari. Denda: Rp ${dendaKeterlambatan.toLocaleString(
               'id-ID'
-            )}. Biaya kerusakan: Rp ${totalBiayaKerusakan.toLocaleString(
-              'id-ID'
-            )}. Deposit dikembalikan: Rp ${depositResolution.deposit_dikembalikan.toLocaleString(
-              'id-ID'
-            )}.`,
+            )}. Biaya kerusakan: Rp ${totalBiayaKerusakan.toLocaleString('id-ID')}.`,
           },
         });
 
