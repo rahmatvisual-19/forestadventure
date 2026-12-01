@@ -12,6 +12,7 @@ import {
   formatTanggalIndo,
   getPaymentStatusBadgeClass,
   getPaymentStatusLabel,
+  normalizeWhatsAppNumber,
 } from '../lib/format';
 import { readAndCompressImageFile } from '../lib/image';
 import { CatalogItemDTO } from '../../shared/types';
@@ -612,6 +613,47 @@ export function CustomerShell({ children }: { children: React.ReactNode }) {
   };
 
   const createdInvoice = createdOrderSuccess?.invoices?.[0] || null;
+  const storeWaPhone = normalizeWhatsAppNumber(publicSettingsQuery.data?.kontak_wa || '');
+  const confirmWaUrl = useMemo(() => {
+    if (!createdOrderSuccess || !storeWaPhone) return '';
+    const origin = typeof window !== 'undefined' ? window.location.origin : '';
+    const invoiceUrl = createdInvoice
+      ? `${origin}/invoice/${encodeURIComponent(createdInvoice.nomor)}?token=${encodeURIComponent(
+          createdInvoice.token_publik
+        )}`
+      : '';
+    const storeName = publicSettingsQuery.data?.nama_usaha || 'Forest Adventure';
+    const itemsSummary = Array.isArray(createdOrderSuccess.order_items)
+      ? createdOrderSuccess.order_items
+          .map(
+            (oi: any) =>
+              `- ${oi.item?.nama || oi.nama || 'Alat'} (${oi.qty} unit)`
+          )
+          .join('\n')
+      : '';
+    const lines = [
+      `Halo Admin *${storeName}*, saya baru saja membuat pesanan sewa dan mengunggah bukti pembayaran QRIS.`,
+      '',
+      `Kode Pesanan: *${createdOrderSuccess.kode}*`,
+      createdInvoice ? `Nomor Invoice: *${createdInvoice.nomor}*` : '',
+      `Nama Penyewa: ${createdOrderSuccess.customer?.nama || '-'}`,
+      `WhatsApp: ${createdOrderSuccess.customer?.whatsapp || '-'}`,
+      `Jadwal Sewa: ${formatTanggalIndo(createdOrderSuccess.tanggal_ambil)} s/d ${formatTanggalIndo(
+        createdOrderSuccess.tanggal_kembali
+      )} (${createdOrderSuccess.durasi_hari} hari)`,
+      `Metode: ${
+        createdOrderSuccess.metode_penerimaan === 'ANTAR_KE_LOKASI'
+          ? `Antar ke Lokasi (${createdOrderSuccess.alamat_pengantaran || '-'})`
+          : 'Ambil di Toko (Basecamp)'
+      }`,
+      createdInvoice ? `Total Biaya Sewa: *${formatRupiah(createdInvoice.total)}*` : '',
+      itemsSummary ? `\nRincian Alat:\n${itemsSummary}` : '',
+      invoiceUrl ? `\nLink Invoice Online:\n${invoiceUrl}` : '',
+      '',
+      'Mohon dibantu verifikasi dan konfirmasinya ya Admin. Terima kasih.',
+    ].filter((line, idx, arr) => !(line === '' && arr[idx - 1] === ''));
+    return `https://wa.me/${storeWaPhone}?text=${encodeURIComponent(lines.join('\n'))}`;
+  }, [createdOrderSuccess, createdInvoice, storeWaPhone, publicSettingsQuery.data?.nama_usaha]);
   const termsLines = useMemo(() => {
     const raw = (publicSettingsQuery.data?.syarat_sewa || '').trim();
     if (raw) {
@@ -937,6 +979,16 @@ export function CustomerShell({ children }: { children: React.ReactNode }) {
             </div>
 
             <div className="shrink-0 px-3.5 pt-3.5 pb-20 sm:p-4 bg-offwhite-card dark:bg-pine-surface border-t border-pine/15 dark:border-offwhite/15 flex flex-col sm:flex-row flex-wrap items-stretch sm:items-center justify-end gap-2">
+              {confirmWaUrl && (
+                <a
+                  href={confirmWaUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="w-full min-h-[46px] px-4 py-2.5 rounded bg-emerald-600 hover:bg-emerald-700 text-white font-heading font-extrabold uppercase text-base sm:text-lg tracking-wide flex items-center justify-center transition-colors shadow-sm"
+                >
+                  Kirim Konfirmasi &amp; Invoice ke WhatsApp Toko
+                </a>
+              )}
               {createdInvoice && (
                 <>
                   <button
