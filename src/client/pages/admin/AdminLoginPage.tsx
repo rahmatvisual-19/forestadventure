@@ -11,18 +11,12 @@ export function AdminLoginPage() {
   const queryClient = useQueryClient();
   const [email, setEmail] = useState(() => {
     try {
-      return localStorage.getItem(REMEMBER_EMAIL_KEY) || 'admin@adventuretimecamp.id';
+      return localStorage.getItem(REMEMBER_EMAIL_KEY) || '';
     } catch {
-      return 'admin@adventuretimecamp.id';
+      return '';
     }
   });
-  const [password, setPassword] = useState(() => {
-    try {
-      return localStorage.getItem(REMEMBER_EMAIL_KEY) ? '' : 'AdminCamp2026!';
-    } catch {
-      return 'AdminCamp2026!';
-    }
-  });
+  const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [rememberMe, setRememberMe] = useState(true);
   const [loading, setLoading] = useState(false);
@@ -81,33 +75,6 @@ export function AdminLoginPage() {
           </p>
         </div>
 
-        {/* Tombol Isi Cepat Akun Seed */}
-        <div className="mt-4 p-3 rounded bg-offwhite-muted dark:bg-pine-dark text-xs space-y-2 border border-pine/15">
-          <span className="block font-bold uppercase">Akun demo siap pakai:</span>
-          <div className="flex flex-wrap gap-2">
-            <button
-              type="button"
-              onClick={() => {
-                setEmail('admin@adventuretimecamp.id');
-                setPassword('AdminCamp2026!');
-              }}
-              className="px-2.5 py-1.5 rounded bg-pine text-offwhite font-bold hover:opacity-90"
-            >
-              Isi akun Admin (Akses penuh)
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                setEmail('petugas@adventuretimecamp.id');
-                setPassword('PetugasCamp2026!');
-              }}
-              className="px-2.5 py-1.5 rounded border border-pine dark:border-offwhite font-bold hover:bg-pine/10"
-            >
-              Isi akun Petugas (Operasional)
-            </button>
-          </div>
-        </div>
-
         <form onSubmit={handleLogin} className="mt-5 space-y-4">
           {error && (
             <div role="alert" className="p-3 rounded bg-brandred text-offwhite text-xs font-bold">
@@ -123,6 +90,8 @@ export function AdminLoginPage() {
               id="login-email"
               type="email"
               required
+              autoComplete="email"
+              placeholder="email@domain.com"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               className="w-full min-h-[44px] px-3 py-2 rounded bg-white dark:bg-pine-dark border border-pine/30 dark:border-offwhite/30 text-sm"
@@ -138,6 +107,8 @@ export function AdminLoginPage() {
                 id="login-password"
                 type={showPassword ? 'text' : 'password'}
                 required
+                autoComplete="current-password"
+                placeholder="Masukkan kata sandi"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 className="w-full min-h-[44px] pl-3 pr-11 py-2 rounded bg-white dark:bg-pine-dark border border-pine/30 dark:border-offwhite/30 text-sm"
