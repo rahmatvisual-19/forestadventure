@@ -6,6 +6,7 @@ import { z } from 'zod';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Breadcrumb, BreadcrumbItem, FloatingWhatsApp } from './ui';
+import { SmartAssistantWidget } from './SmartAssistantWidget';
 import { JAMINAN_OPTIONS, MetodePenerimaan, useCart } from '../lib/cart';
 import { useTheme } from '../lib/theme';
 import { apiFetch } from '../lib/api';
@@ -477,6 +478,8 @@ export function CustomerShell({ children }: { children: React.ReactNode }) {
         qris_nmid?: string;
         kontak_wa: string;
         syarat_sewa: string;
+        cara_sewa_judul?: string;
+        cara_sewa_steps?: string;
       }>('/api/public/settings');
       writeFastCache('public-settings', data);
       return data;
@@ -1352,6 +1355,13 @@ export function CustomerShell({ children }: { children: React.ReactNode }) {
 
       {/* Tombol WhatsApp Melayang (tersembunyi otomatis saat Keranjang/Checkout terbuka) */}
       <FloatingWhatsApp href={directChatWaUrl} hidden={isOverlayOpen} />
+
+      {/* Asisten Pintar Lokal (100% gratis, instan, terhubung ke data live toko) */}
+      <SmartAssistantWidget
+        settings={publicSettingsQuery.data || {}}
+        whatsappUrl={directChatWaUrl}
+        hidden={isOverlayOpen}
+      />
 
       {/* Modal Kebijakan Privasi */}
       {isPrivacyModalOpen && (
