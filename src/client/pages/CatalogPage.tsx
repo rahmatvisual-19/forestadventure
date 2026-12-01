@@ -328,7 +328,7 @@ export function CatalogPage() {
 
         {/* Loading State */}
         {catalogQuery.isLoading && (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 sm:gap-6">
+          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-2.5 sm:gap-4 lg:gap-6">
             {Array.from({ length: 8 }).map((_, idx) => (
               <SkeletonCard key={idx} />
             ))}
@@ -380,9 +380,9 @@ export function CatalogPage() {
           </div>
         )}
 
-        {/* Product Grid */}
+        {/* Product Grid: Mobile 2 kolom, Tablet 3 kolom, Desktop 4 kolom */}
         {!catalogQuery.isLoading && !catalogQuery.isError && filteredItems.length > 0 && (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 sm:gap-6">
+          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-2.5 sm:gap-4 lg:gap-6">
             {filteredItems.map((item, idx) => {
               const inCartQty = cart.find((c) => c.item_id === item.id)?.qty || 0;
               const isOut = item.stok_tersedia <= 0;
@@ -392,7 +392,7 @@ export function CatalogPage() {
               return (
                 <article
                   key={item.id}
-                  className="flex flex-col rounded bg-offwhite-card dark:bg-pine-surface border border-pine/15 dark:border-offwhite/15 overflow-hidden"
+                  className="flex flex-col rounded-lg bg-offwhite-card dark:bg-pine-surface border border-pine/15 dark:border-offwhite/15 overflow-hidden min-w-0"
                 >
                   <div className="relative">
                     <EquipmentIllustration
@@ -400,38 +400,38 @@ export function CatalogPage() {
                       kategori={item.kategori}
                       nama={item.nama}
                       priority={idx < 4}
-                      className="w-full h-44 sm:h-48"
+                      className="w-full h-32 sm:h-44 lg:h-48"
                     />
-                    <div className="absolute top-3 left-3">
+                    <div className="absolute top-2 left-2 sm:top-3 sm:left-3">
                       {isOut ? (
-                        <span className="inline-block px-2.5 py-1 rounded bg-brandred text-offwhite text-xs font-bold uppercase tracking-wider">
-                          Sedang disewa
+                        <span className="inline-block px-2 sm:px-2.5 py-0.5 sm:py-1 rounded bg-brandred text-offwhite text-[10px] sm:text-xs font-bold uppercase tracking-wider">
+                          Habis
                         </span>
                       ) : isLowStock ? (
-                        <span className="inline-block px-2.5 py-1 rounded bg-amber text-pine text-xs font-extrabold uppercase tracking-wider tabular-nums">
+                        <span className="inline-block px-2 sm:px-2.5 py-0.5 sm:py-1 rounded bg-amber text-pine text-[10px] sm:text-xs font-extrabold uppercase tracking-wider tabular-nums">
                           Sisa {item.stok_tersedia}
                         </span>
                       ) : (
-                        <span className="inline-block px-2.5 py-1 rounded bg-brandgreen text-offwhite text-xs font-bold uppercase tracking-wider tabular-nums">
+                        <span className="inline-block px-2 sm:px-2.5 py-0.5 sm:py-1 rounded bg-brandgreen text-offwhite text-[10px] sm:text-xs font-bold uppercase tracking-wider tabular-nums">
                           Tersedia ({item.stok_tersedia})
                         </span>
                       )}
                     </div>
                   </div>
 
-                  <div className="p-3.5 sm:p-4 flex-1 flex flex-col justify-between gap-3 sm:gap-4">
-                    <div>
-                      <h3 className="font-heading font-bold uppercase text-xl sm:text-2xl leading-tight">
+                  <div className="p-2.5 sm:p-4 flex-1 flex flex-col justify-between gap-2 sm:gap-3.5 min-w-0">
+                    <div className="min-w-0">
+                      <h3 className="font-heading font-bold uppercase text-base sm:text-xl lg:text-2xl leading-tight line-clamp-2">
                         {item.nama}
                       </h3>
-                      <p className="mt-1.5 text-xs sm:text-sm text-pine/75 dark:text-offwhite/75 line-clamp-2">
+                      <p className="hidden sm:line-clamp-2 mt-1.5 text-xs sm:text-sm text-pine/75 dark:text-offwhite/75">
                         {item.deskripsi}
                       </p>
                     </div>
 
-                    <div className="pt-3 border-t border-pine/10 dark:border-offwhite/10 space-y-2.5">
+                    <div className="pt-2 sm:pt-3 border-t border-pine/10 dark:border-offwhite/10 space-y-2">
                       {(item.harga_hari_2 != null || item.harga_hari_3_dst != null) && (
-                        <div className="p-2 rounded bg-pine/[0.04] dark:bg-pine-dark/70 border border-pine/10 dark:border-offwhite/10 text-[11px] space-y-0.5 tabular-nums">
+                        <div className="hidden sm:block p-2 rounded bg-pine/[0.04] dark:bg-pine-dark/70 border border-pine/10 dark:border-offwhite/10 text-[11px] space-y-0.5 tabular-nums">
                           <div className="flex justify-between gap-1 text-pine/80 dark:text-offwhite/80">
                             <span>Hari ke-2:</span>
                             <strong className="text-pine dark:text-amber">
@@ -451,22 +451,22 @@ export function CatalogPage() {
                         </div>
                       )}
 
-                      <div className="flex items-end justify-between gap-2">
+                      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2">
                         <div className="min-w-0">
-                          <span className="block font-heading font-extrabold text-xl sm:text-2xl tabular-nums leading-none">
+                          <span className="block font-heading font-extrabold text-lg sm:text-2xl tabular-nums leading-none">
                             {formatRupiah(item.harga_per_hari)}
-                            <span className="font-sans text-xs font-medium text-pine/70 dark:text-offwhite/70 ml-1">
-                              / hr ke-1
+                            <span className="font-sans text-[10px] sm:text-xs font-medium text-pine/70 dark:text-offwhite/70 ml-0.5 sm:ml-1">
+                              /hr
                             </span>
                           </span>
                           {durasiHari >= 2 && (
-                            <div className="mt-1 text-[11px] tabular-nums">
+                            <div className="mt-1 text-[10px] sm:text-[11px] tabular-nums flex flex-wrap items-center gap-1">
                               <span className="font-bold text-pine dark:text-amber">
                                 {durasiHari} hr:{' '}
                                 {formatRupiah(calculateTieredItemRentalCost(item, durasiHari))}
                               </span>
                               {calculateTieredItemSavings(item, durasiHari) > 0 && (
-                                <span className="ml-1.5 inline-block px-1.5 py-0.5 rounded bg-brandgreen/15 text-brandgreen dark:bg-emerald-500/20 dark:text-emerald-300 font-bold text-[10px]">
+                                <span className="inline-block px-1.5 py-0.5 rounded bg-brandgreen/15 text-brandgreen dark:bg-emerald-500/20 dark:text-emerald-300 font-bold text-[9px] sm:text-[10px]">
                                   Hemat {formatRupiah(calculateTieredItemSavings(item, durasiHari))}
                                 </span>
                               )}
@@ -478,14 +478,14 @@ export function CatalogPage() {
                           type="button"
                           disabled={isOut || isMaxReached}
                           onClick={() => addToCart(item)}
-                          className={`min-h-[42px] sm:min-h-[44px] px-3.5 sm:px-4 py-2 rounded font-bold text-xs sm:text-sm transition-colors shrink-0 ${
+                          className={`w-full sm:w-auto min-h-[40px] sm:min-h-[44px] px-2.5 sm:px-4 py-1.5 sm:py-2 rounded font-bold text-xs sm:text-sm transition-colors shrink-0 ${
                             isOut || isMaxReached
                               ? 'bg-offwhite-muted text-pine/50 dark:bg-pine-dark dark:text-offwhite/40 cursor-not-allowed'
                               : 'bg-pine text-offwhite hover:bg-pine-light dark:bg-amber dark:text-pine dark:hover:bg-amber/90'
                           }`}
                         >
                           {isOut
-                            ? 'Stok habis'
+                            ? 'Habis'
                             : isMaxReached
                             ? `Maks (${inCartQty})`
                             : inCartQty > 0

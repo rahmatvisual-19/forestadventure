@@ -277,7 +277,7 @@ export function MarketplacePage() {
 
           {/* State Loading (Skeleton), Error, Kosong, atau Grid Produk */}
           {loadingProducts ? (
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 animate-pulse">
+            <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-2.5 sm:gap-4 animate-pulse">
               {[1, 2, 3, 4, 5, 6, 7, 8].map((n) => (
                 <div
                   key={n}
@@ -325,7 +325,7 @@ export function MarketplacePage() {
             </div>
           ) : (
             <>
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+              <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-2.5 sm:gap-4">
                 {products.map((product) => (
                   <article
                     key={product.id}
@@ -370,12 +370,12 @@ export function MarketplacePage() {
                       )}
                     </div>
 
-                    <div className="p-3.5 flex-1 flex flex-col justify-between gap-2.5">
+                    <div className="p-2.5 sm:p-3.5 flex-1 flex flex-col justify-between gap-2 sm:gap-2.5">
                       <div className="space-y-1">
-                        <span className="text-[10px] font-bold uppercase tracking-wider text-pine/60 dark:text-offwhite/60">
+                        <span className="text-[9px] sm:text-[10px] font-bold uppercase tracking-wider text-pine/60 dark:text-offwhite/60 block truncate">
                           {product.category?.nama}
                         </span>
-                        <h2 className="font-bold text-sm leading-snug line-clamp-2">
+                        <h2 className="font-bold text-xs sm:text-sm leading-snug line-clamp-2">
                           <button
                             type="button"
                             onClick={() => setDetailProductId(product.id)}
@@ -384,21 +384,23 @@ export function MarketplacePage() {
                             {product.nama}
                           </button>
                         </h2>
-                        <p className="font-heading font-extrabold text-xl text-pine dark:text-amber tabular-nums">
+                        <p className="font-heading font-extrabold text-base sm:text-xl text-pine dark:text-amber tabular-nums">
                           {formatRupiah(product.harga)}
                         </p>
                       </div>
 
-                      <div className="space-y-2 pt-2 border-t border-pine/10 dark:border-offwhite/10 text-[11px] text-pine/75 dark:text-offwhite/75">
-                        <div className="flex items-center justify-between gap-2 tabular-nums">
-                          <span>Stok tersedia: {product.stok}</span>
+                      <div className="space-y-2 pt-2 border-t border-pine/10 dark:border-offwhite/10 text-[10px] sm:text-[11px] text-pine/75 dark:text-offwhite/75">
+                        <div className="flex items-center justify-between gap-1.5 tabular-nums">
+                          <span>
+                            Stok<span className="hidden sm:inline"> tersedia</span>: {product.stok}
+                          </span>
                           <span>Terjual: {product.terjual}</span>
                         </div>
-                        <div className="grid grid-cols-2 gap-1.5">
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
                           <button
                             type="button"
                             onClick={() => setDetailProductId(product.id)}
-                            className="min-h-[36px] rounded-lg border border-pine/25 dark:border-offwhite/25 font-bold text-xs hover:bg-pine/5 dark:hover:bg-white/5"
+                            className="min-h-[34px] sm:min-h-[36px] rounded-lg border border-pine/25 dark:border-offwhite/25 font-bold text-[11px] sm:text-xs hover:bg-pine/5 dark:hover:bg-white/5"
                           >
                             Detail
                           </button>
@@ -406,9 +408,9 @@ export function MarketplacePage() {
                             href={buildWhatsappBuyUrl(whatsappNumber, product, 1)}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="min-h-[36px] rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs flex items-center justify-center gap-1"
+                            className="min-h-[34px] sm:min-h-[36px] rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-[11px] sm:text-xs flex items-center justify-center gap-1"
                           >
-                            <MessageCircle className="w-3.5 h-3.5" />
+                            <MessageCircle className="w-3.5 h-3.5 shrink-0" />
                             Beli WA
                           </a>
                         </div>
